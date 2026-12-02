@@ -322,5 +322,17 @@ namespace SmartBin.Repositories.Inspections
 
             return entry == null ? null : (entry.PointsDelta, entry.TransactionId);
         }
+
+        public async Task AcquireSessionLockAsync(
+            int sessionId,
+            CancellationToken cancellationToken = default)
+        {
+            if (_context.Database.IsSqlServer())
+            {
+                await _context.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT 1 FROM DISPOSAL_SESSION WITH (UPDLOCK, HOLDLOCK) WHERE SessionId = {sessionId}",
+                    cancellationToken);
+            }
+        }
     }
 }

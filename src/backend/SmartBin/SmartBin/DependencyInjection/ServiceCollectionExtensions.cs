@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using SmartBin.Common;
+using SmartBin.Common.Swagger;
 using SmartBin.Context;
 using SmartBin.Models;
 using SmartBin.Repositories;
@@ -116,7 +118,32 @@ namespace SmartBin.DependencyInjection
             });
 
             services.AddEndpointsApiExplorer();
-            services.AddSwaggerGen();
+            services.AddSwaggerGen(options =>
+            {
+                options.SwaggerDoc("v1", new OpenApiInfo
+                {
+                    Title = "EcoBin / SmartBin API",
+                    Version = "v1",
+                    Description = "Smart recycling bin backend API with JWT authentication and response examples."
+                });
+
+                options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+                {
+                    Name = "Authorization",
+                    Description = "Enter JWT Bearer token",
+                    In = ParameterLocation.Header,
+                    Type = SecuritySchemeType.Http,
+                    Scheme = "bearer",
+                    BearerFormat = "JWT"
+                });
+
+                options.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+                {
+                    [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+                });
+
+                options.OperationFilter<SwaggerResponseExamplesOperationFilter>();
+            });
             services.AddHttpContextAccessor();
 
             return services;
@@ -191,6 +218,10 @@ namespace SmartBin.DependencyInjection
             services.AddScoped<IAuthOtpRepository, AuthOtpRepository>();
             services.AddScoped<IRewardRepository, RewardRepository>();
             services.AddScoped<IRewardCategoryRepository, RewardCategoryRepository>();
+            services.AddScoped<IVoucherRepository, VoucherRepository>();
+            services.AddScoped<IAdminInspectionRepository, AdminInspectionRepository>();
+            services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+            services.AddScoped<INotificationRepository, NotificationRepository>();
             services.AddScoped<IWalletRepository, WalletRepository>();
             services.AddScoped<IAdminLedgerRepository, AdminLedgerRepository>();
             services.AddScoped<IBinRepository, BinRepository>();
@@ -200,11 +231,8 @@ namespace SmartBin.DependencyInjection
             services.AddScoped<IAdminUserRepository, AdminUserRepository>();
             services.AddScoped<IAdminCollectorRepository, AdminCollectorRepository>();
             services.AddScoped<IAdminLookupRepository, AdminLookupRepository>();
-            services.AddScoped<IAdminInspectionRepository, AdminInspectionRepository>();
             services.AddScoped<IAdminAnalyticsRepository, AdminAnalyticsRepository>();
             services.AddScoped<IGamificationRepository, GamificationRepository>();
-            services.AddScoped<IAuditLogRepository, AuditLogRepository>();
-            services.AddScoped<IAdminNotificationRepository, AdminNotificationRepository>();
 
             return services;
         }
@@ -226,16 +254,24 @@ namespace SmartBin.DependencyInjection
             services.AddScoped<IAdminCollectorService, AdminCollectorService>();
             services.AddScoped<IAdminLookupService, AdminLookupService>();
 
-            // Catalog & Rewards
+            // Catalog, Vouchers & Rewards
             services.AddScoped<IRewardService, RewardService>();
             services.AddScoped<IRewardCategoryService, RewardCategoryService>();
+            services.AddScoped<ICatalogService, CatalogService>();
+            services.AddScoped<IVoucherService, VoucherService>();
+
+            // Audit, Notifications & Inspections
+            services.AddScoped<IAuditLogService, AuditLogService>();
+            services.AddScoped<IAdminNotificationService, AdminNotificationService>();
+            services.AddScoped<IAdminInspectionService, AdminInspectionService>();
+            services.AddScoped<IMember5InspectionService, LocalInspectionService>();
+            services.AddScoped<IMember5AnalyticsService, Member5AnalyticsService>();
 
             // Bin Management & Device Ingestion
             services.AddScoped<IBinService, BinService>();
             services.AddScoped<IIngestionService, IngestionService>();
             services.AddScoped<ISessionCoordinationService, SessionCoordinationService>();
-            services.AddSingleton<IMember5AnalyticsService, Member5AnalyticsService>();
-            services.AddSingleton<IClassificationAdapter, ClassificationAdapter>();
+            services.AddSingleton<IClassificationAdapter, MlNetClassificationAdapter>();
             services.AddHostedService<BinHeartbeatSimulatorService>();
 
             // Sessions, Surveys, Wallet & SignalR
@@ -246,12 +282,8 @@ namespace SmartBin.DependencyInjection
             services.AddScoped<IAdminSurveyQaService, AdminSurveyQaService>();
             services.AddScoped<IWalletService, WalletService>();
             services.AddScoped<IAdminLedgerService, AdminLedgerService>();
-            services.AddScoped<IMember5InspectionService, LocalInspectionService>();
-            services.AddScoped<IAdminInspectionService, AdminInspectionService>();
             services.AddScoped<IAdminAnalyticsService, AdminAnalyticsService>();
             services.AddScoped<IGamificationService, GamificationService>();
-            services.AddScoped<IAuditLogService, AuditLogService>();
-            services.AddScoped<IAdminNotificationService, AdminNotificationService>();
             services.AddHostedService<SessionTimeoutBackgroundService>();
 
             return services;

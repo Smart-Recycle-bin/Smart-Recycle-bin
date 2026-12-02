@@ -240,6 +240,8 @@ namespace SmartBin.Services.Inspections
             await _unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
+                await _inspectionRepository.AcquireSessionLockAsync(report.SessionId, cancellationToken);
+
                 var updated = await _inspectionRepository.TryResolvePendingReportAsync(
                     reportId,
                     InspectionReportStatus.Reviewed,
@@ -343,6 +345,8 @@ namespace SmartBin.Services.Inspections
             await _unitOfWork.BeginTransactionAsync(cancellationToken);
             try
             {
+                await _inspectionRepository.AcquireSessionLockAsync(report.SessionId, cancellationToken);
+
                 var updated = await _inspectionRepository.TryResolvePendingReportAsync(
                     reportId,
                     InspectionReportStatus.Reviewed,

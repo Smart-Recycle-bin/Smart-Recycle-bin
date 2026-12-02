@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
 using SmartBin.Context;
 using SmartBin.Context.Seeding;
@@ -31,6 +32,16 @@ namespace SmartBin
 
             var app = builder.Build();
 
+            // Apply database migrations before running seed queries.
+            using (var scope = app.Services.CreateScope())
+            {
+                var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                if (context.Database.IsSqlServer())
+                {
+                    await context.Database.MigrateAsync();
+                }
+            }
+
             // Core role initialization across environments
             await DataSeeder.SeedRolesAsync(app.Services);
 
@@ -45,6 +56,7 @@ namespace SmartBin
             {
                 app.UseSwagger();
                 app.UseSwaggerUI();
+
             }
 
             app.UseCors();

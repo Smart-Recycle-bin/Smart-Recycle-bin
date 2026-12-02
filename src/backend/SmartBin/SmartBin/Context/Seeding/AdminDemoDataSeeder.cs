@@ -61,7 +61,7 @@ namespace SmartBin.Context.Seeding
             int PointsDelta,
             string Source,
             int? SessionId = null,
-            int? VoucherId = null,
+            int? RewardId = null,
             int? CreatedByAdminId = null,
             string? ReasonCode = null,
             string? ReasonNote = null);
@@ -529,10 +529,10 @@ namespace SmartBin.Context.Seeding
                 new[]
                 {
                     new DemoLedgerEventSpec(now.AddDays(-45), LedgerTransactionType.Credit, 25000, LedgerSource.ManualAdjustment, CreatedByAdminId: primaryAdmin.Id, ReasonCode: "COMMUNITY_AMBASSADOR", ReasonNote: "[DEMO-TX-01] Annual community ambassador grant"),
-                    new DemoLedgerEventSpec(now.AddDays(-25), LedgerTransactionType.Debit, -1000, LedgerSource.VoucherRedemption, VoucherId: rwdCarrefour.RewardId, ReasonNote: "[DEMO-TX-02] Carrefour EGP 10 voucher"),
+                    new DemoLedgerEventSpec(now.AddDays(-25), LedgerTransactionType.Debit, -1000, LedgerSource.VoucherRedemption, RewardId: rwdCarrefour.RewardId, ReasonNote: "[DEMO-TX-02] Carrefour EGP 10 voucher"),
                     new DemoLedgerEventSpec(sess01.StartTime.AddMinutes(3), LedgerTransactionType.Credit, sess01.TotalPoints, LedgerSource.SessionAward, SessionId: sess01.SessionId),
                     new DemoLedgerEventSpec(now.AddDays(-6), LedgerTransactionType.Credit, 965, LedgerSource.ManualAdjustment, CreatedByAdminId: primaryAdmin.Id, ReasonCode: "BONUS_CAMPAIGN", ReasonNote: "[DEMO-TX-03] Green week bonus points"),
-                    new DemoLedgerEventSpec(now.AddDays(-3), LedgerTransactionType.Debit, -500, LedgerSource.VoucherRedemption, VoucherId: rwdVodafone.RewardId, ReasonNote: "[DEMO-TX-04] Vodafone 500MB voucher"),
+                    new DemoLedgerEventSpec(now.AddDays(-3), LedgerTransactionType.Debit, -500, LedgerSource.VoucherRedemption, RewardId: rwdVodafone.RewardId, ReasonNote: "[DEMO-TX-04] Vodafone 500MB voucher"),
                     new DemoLedgerEventSpec(sess05.StartTime.AddMinutes(2), LedgerTransactionType.Credit, sess05.TotalPoints, LedgerSource.SessionAward, SessionId: sess05.SessionId)
                 },
                 cancellationToken);
@@ -543,7 +543,7 @@ namespace SmartBin.Context.Seeding
                 new[]
                 {
                     new DemoLedgerEventSpec(now.AddDays(-40), LedgerTransactionType.Credit, 10000, LedgerSource.ManualAdjustment, CreatedByAdminId: primaryAdmin.Id, ReasonCode: "MIGRATION_BALANCE", ReasonNote: "[DEMO-TX-05] Historical verified balance import"),
-                    new DemoLedgerEventSpec(now.AddDays(-12), LedgerTransactionType.Debit, -200, LedgerSource.VoucherRedemption, VoucherId: rwdMetro.RewardId, ReasonNote: "[DEMO-TX-06] Cairo Metro ticket"),
+                    new DemoLedgerEventSpec(now.AddDays(-12), LedgerTransactionType.Debit, -200, LedgerSource.VoucherRedemption, RewardId: rwdMetro.RewardId, ReasonNote: "[DEMO-TX-06] Cairo Metro ticket"),
                     new DemoLedgerEventSpec(sess06.StartTime.AddMinutes(5), LedgerTransactionType.Credit, sess06.TotalPoints, LedgerSource.SessionAward, SessionId: sess06.SessionId),
                     new DemoLedgerEventSpec(sess02.StartTime.AddMinutes(2), LedgerTransactionType.Credit, sess02.TotalPoints, LedgerSource.SessionAward, SessionId: sess02.SessionId),
                     new DemoLedgerEventSpec(now.AddDays(-1), LedgerTransactionType.Credit, 1155, LedgerSource.ManualAdjustment, CreatedByAdminId: secondaryAdmin.Id, ReasonCode: "CUSTOMER_SUPPORT_GOODWILL", ReasonNote: "[DEMO-TX-07] Survey review goodwill credit")
@@ -556,7 +556,7 @@ namespace SmartBin.Context.Seeding
                 new[]
                 {
                     new DemoLedgerEventSpec(now.AddDays(-28), LedgerTransactionType.Credit, 5100, LedgerSource.ManualAdjustment, CreatedByAdminId: primaryAdmin.Id, ReasonCode: "MIGRATION_BALANCE", ReasonNote: "[DEMO-TX-08] Verified campus recycling drive"),
-                    new DemoLedgerEventSpec(now.AddDays(-14), LedgerTransactionType.Debit, -1000, LedgerSource.VoucherRedemption, VoucherId: rwdCarrefour.RewardId, ReasonNote: "[DEMO-TX-09] Carrefour voucher redemption"),
+                    new DemoLedgerEventSpec(now.AddDays(-14), LedgerTransactionType.Debit, -1000, LedgerSource.VoucherRedemption, RewardId: rwdCarrefour.RewardId, ReasonNote: "[DEMO-TX-09] Carrefour voucher redemption"),
                     new DemoLedgerEventSpec(sess03.StartTime.AddMinutes(3), LedgerTransactionType.Credit, sess03.TotalPoints, LedgerSource.SessionAward, SessionId: sess03.SessionId),
                     new DemoLedgerEventSpec(sess07.StartTime.AddMinutes(4), LedgerTransactionType.Credit, sess07.TotalPoints, LedgerSource.SessionAward, SessionId: sess07.SessionId),
                     new DemoLedgerEventSpec(now.AddHours(-18), LedgerTransactionType.Credit, 245, LedgerSource.ManualAdjustment, CreatedByAdminId: primaryAdmin.Id, ReasonCode: "BONUS_CAMPAIGN", ReasonNote: "[DEMO-TX-10] Zamalek hub streak reward")
@@ -569,7 +569,7 @@ namespace SmartBin.Context.Seeding
                 new[]
                 {
                     new DemoLedgerEventSpec(now.AddDays(-20), LedgerTransactionType.Credit, 2600, LedgerSource.ManualAdjustment, CreatedByAdminId: secondaryAdmin.Id, ReasonCode: "COMMUNITY_AMBASSADOR", ReasonNote: "[DEMO-TX-11] District launch participant grant"),
-                    new DemoLedgerEventSpec(now.AddDays(-9), LedgerTransactionType.Debit, -500, LedgerSource.VoucherRedemption, VoucherId: rwdVodafone.RewardId, ReasonNote: "[DEMO-TX-12] Vodafone voucher"),
+                    new DemoLedgerEventSpec(now.AddDays(-9), LedgerTransactionType.Debit, -500, LedgerSource.VoucherRedemption, RewardId: rwdVodafone.RewardId, ReasonNote: "[DEMO-TX-12] Vodafone voucher"),
                     new DemoLedgerEventSpec(sess04.StartTime.AddMinutes(2), LedgerTransactionType.Credit, sess04.TotalPoints, LedgerSource.SessionAward, SessionId: sess04.SessionId),
                     new DemoLedgerEventSpec(now.AddHours(-6), LedgerTransactionType.Credit, 505, LedgerSource.ManualAdjustment, CreatedByAdminId: primaryAdmin.Id, ReasonCode: "CORRECTION", ReasonNote: "[DEMO-TX-13] Manual credit verification")
                 },
@@ -581,7 +581,7 @@ namespace SmartBin.Context.Seeding
                 new[]
                 {
                     new DemoLedgerEventSpec(now.AddDays(-11), LedgerTransactionType.Credit, 750, LedgerSource.ManualAdjustment, CreatedByAdminId: primaryAdmin.Id, ReasonCode: "STARTER_BONUS", ReasonNote: "[DEMO-TX-14] Initial green starter milestone"),
-                    new DemoLedgerEventSpec(now.AddDays(-4), LedgerTransactionType.Debit, -200, LedgerSource.VoucherRedemption, VoucherId: rwdMetro.RewardId, ReasonNote: "[DEMO-TX-15] Metro Free Ticket redemption")
+                    new DemoLedgerEventSpec(now.AddDays(-4), LedgerTransactionType.Debit, -200, LedgerSource.VoucherRedemption, RewardId: rwdMetro.RewardId, ReasonNote: "[DEMO-TX-15] Metro Free Ticket redemption")
                 },
                 cancellationToken);
 
@@ -1081,6 +1081,7 @@ namespace SmartBin.Context.Seeding
             var runningBalance = 0;
             var lifetimeEarned = 0;
             var entries = new List<LedgerTransaction>(orderedEvents.Count);
+            var demoVoucherSeq = 1;
 
             foreach (var ev in orderedEvents.OrderBy(e => e.CreatedAt))
             {
@@ -1095,11 +1096,39 @@ namespace SmartBin.Context.Seeding
                     lifetimeEarned += ev.PointsDelta;
                 }
 
+                int? voucherId = null;
+                if (ev.Source == LedgerSource.VoucherRedemption && ev.RewardId.HasValue)
+                {
+                    var pointsSpent = Math.Abs(ev.PointsDelta);
+                    var voucher = new Voucher
+                    {
+                        RedemptionId = -((userId * 1000) + demoVoucherSeq),
+                        Code = $"DEMO-{userId:D3}-{demoVoucherSeq:D2}-{ev.RewardId.Value:D2}",
+                        UserId = userId,
+                        RewardId = ev.RewardId.Value,
+                        IssuedAt = ev.CreatedAt,
+                        RedeemedAt = ev.CreatedAt,
+                        ExpiryDate = ev.CreatedAt.AddDays(90),
+                        Status = VoucherStatus.Unused,
+                        PointsSpent = pointsSpent,
+                        ValueEgpAtRedemption = Math.Round(pointsSpent / (decimal)CatalogSettings.PointsPerEgp, 2)
+                    };
+                    demoVoucherSeq++;
+
+                    await context.Vouchers.AddAsync(voucher, cancellationToken);
+                    await context.SaveChangesAsync(cancellationToken);
+
+                    voucher.RedemptionId = voucher.VoucherId;
+                    await context.SaveChangesAsync(cancellationToken);
+
+                    voucherId = voucher.VoucherId;
+                }
+
                 entries.Add(new LedgerTransaction
                 {
                     WalletId = wallet.WalletId,
                     SessionId = ev.SessionId,
-                    VoucherId = ev.VoucherId,
+                    VoucherId = voucherId,
                     TransactionType = ev.TransactionType,
                     PointsDelta = ev.PointsDelta,
                     RunningBalance = runningBalance,
@@ -1164,24 +1193,32 @@ namespace SmartBin.Context.Seeding
             DateTime? readAt,
             CancellationToken cancellationToken)
         {
-            var exists = await context.AdminNotifications
-                .AnyAsync(n => n.TargetAdminId == targetAdminId && n.SourceReferenceId == sourceReferenceId, cancellationToken);
+            var exists = await context.NotificationRecipients
+                .AnyAsync(r => r.UserId == targetAdminId && r.Notification.ResourceId == sourceReferenceId, cancellationToken);
 
             if (!exists)
             {
-                await context.AdminNotifications.AddAsync(new AdminNotification
+                var notification = new Notification
                 {
-                    TargetAdminId = targetAdminId,
-                    Audience = audience,
                     Title = title,
                     Message = message,
                     Type = type,
-                    SourceType = sourceType,
-                    SourceReferenceId = sourceReferenceId,
-                    IsRead = isRead,
+                    TargetType = audience,
+                    ResourceType = sourceType,
+                    ResourceId = sourceReferenceId,
                     CreatedAt = createdAt,
-                    ReadAt = readAt
-                }, cancellationToken);
+                    Recipients = new List<NotificationRecipient>
+                    {
+                        new()
+                        {
+                            UserId = targetAdminId,
+                            IsRead = isRead,
+                            ReadAt = readAt
+                        }
+                    }
+                };
+
+                await context.Notifications.AddAsync(notification, cancellationToken);
                 await context.SaveChangesAsync(cancellationToken);
             }
         }

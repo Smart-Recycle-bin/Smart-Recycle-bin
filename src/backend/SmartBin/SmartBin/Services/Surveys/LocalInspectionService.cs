@@ -93,14 +93,25 @@ namespace SmartBin.Services.Surveys
             // Always persist pending changes (SurveyResponses + new InspectionReports) within caller's active transaction
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
-            foreach (var report in createdReports)
+            if (createdReports.Count == 1)
             {
+                var report = createdReports[0];
                 await _notificationService.PublishToAdminsAsync(
                     $"New AI review #{report.ReportId}",
                     $"Disputed classification flagged on Bin #{report.BinId} (Session #{report.SessionId}).",
                     AdminNotificationTypes.Warning,
                     AdminNotificationSources.InspectionReport,
                     report.ReportId.ToString(CultureInfo.InvariantCulture),
+                    cancellationToken);
+            }
+            else if (createdReports.Count > 1)
+            {
+                await _notificationService.PublishToAdminsAsync(
+                    "New inspection reports",
+                    $"{createdReports.Count} disputed item(s) flagged on Bin #{binId.Value} (Session #{request.SessionId}).",
+                    AdminNotificationTypes.Warning,
+                    AdminNotificationSources.DisposalSurvey,
+                    request.SurveyId.ToString(CultureInfo.InvariantCulture),
                     cancellationToken);
             }
 

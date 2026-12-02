@@ -3,22 +3,23 @@ using SmartBin.Dtos.Common;
 using SmartBin.DTOs.Notifications;
 using SmartBin.Models;
 using SmartBin.Models.Constants;
-using SmartBin.Repositories.Abstractions;
+using SmartBin.Repositories;
 using SmartBin.Repositories.Notifications;
 
 namespace SmartBin.Services.Notifications
 {
     public class AdminNotificationService : IAdminNotificationService
     {
-        private const int MaxTitleLength = 150;
-        private const int MaxMessageLength = 500;
-        private const int MaxSourceRefLength = 64;
+        private const int MaxTitleLength = 200;
+        private const int MaxMessageLength = 1000;
+        private const int MaxResourceTypeLength = 80;
+        private const int MaxResourceRefLength = 100;
 
-        private readonly IAdminNotificationRepository _notificationRepository;
+        private readonly INotificationRepository _notificationRepository;
         private readonly IUnitOfWork _unitOfWork;
 
         public AdminNotificationService(
-            IAdminNotificationRepository notificationRepository,
+            INotificationRepository notificationRepository,
             IUnitOfWork unitOfWork)
         {
             _notificationRepository = notificationRepository;
@@ -40,26 +41,23 @@ namespace SmartBin.Services.Notifications
             }
 
             var now = DateTime.UtcNow;
-            var normalizedType = NormalizeType(type);
-            var cleanTitle = TruncateRequired(title, MaxTitleLength, nameof(title));
-            var cleanMessage = TruncateOptional(message, MaxMessageLength);
-            var cleanSourceType = TruncateRequired(sourceType, 50, nameof(sourceType)).ToUpperInvariant();
-            var cleanSourceRef = TruncateOptional(sourceReferenceId, MaxSourceRefLength);
-
-            var entries = adminIds.Select(adminId => new AdminNotification
+            var notification = new Notification
             {
-                TargetAdminId = adminId,
-                Audience = AdminNotificationAudiences.SysAdminBroadcast,
-                Title = cleanTitle,
-                Message = cleanMessage,
-                Type = normalizedType,
-                SourceType = cleanSourceType,
-                SourceReferenceId = cleanSourceRef,
-                IsRead = false,
-                CreatedAt = now
-            });
+                Title = TruncateRequired(title, MaxTitleLength, nameof(title)),
+                Message = TruncateOptional(message, MaxMessageLength),
+                Type = NormalizeType(type),
+                TargetType = AdminNotificationAudiences.SysAdminBroadcast,
+                ResourceType = TruncateRequired(sourceType, MaxResourceTypeLength, nameof(sourceType)).ToUpperInvariant(),
+                ResourceId = TruncateOptional(sourceReferenceId, MaxResourceRefLength),
+                CreatedAt = now,
+                Recipients = adminIds.Select(adminId => new NotificationRecipient
+                {
+                    UserId = adminId,
+                    IsRead = false
+                }).ToList()
+            };
 
-            await _notificationRepository.AddRangeAsync(entries, cancellationToken);
+            await _notificationRepository.AddAsync(notification, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
@@ -77,20 +75,26 @@ namespace SmartBin.Services.Notifications
                 throw new ArgumentOutOfRangeException(nameof(targetAdminId), "Target admin ID must be positive.");
             }
 
-            var entry = new AdminNotification
+            var notification = new Notification
             {
-                TargetAdminId = targetAdminId,
-                Audience = AdminNotificationAudiences.DirectAdmin,
                 Title = TruncateRequired(title, MaxTitleLength, nameof(title)),
                 Message = TruncateOptional(message, MaxMessageLength),
                 Type = NormalizeType(type),
-                SourceType = TruncateRequired(sourceType, 50, nameof(sourceType)).ToUpperInvariant(),
-                SourceReferenceId = TruncateOptional(sourceReferenceId, MaxSourceRefLength),
-                IsRead = false,
-                CreatedAt = DateTime.UtcNow
+                TargetType = AdminNotificationAudiences.DirectAdmin,
+                ResourceType = TruncateRequired(sourceType, MaxResourceTypeLength, nameof(sourceType)).ToUpperInvariant(),
+                ResourceId = TruncateOptional(sourceReferenceId, MaxResourceRefLength),
+                CreatedAt = DateTime.UtcNow,
+                Recipients = new List<NotificationRecipient>
+                {
+                    new()
+                    {
+                        UserId = targetAdminId,
+                        IsRead = false
+                    }
+                }
             };
 
-            await _notificationRepository.AddRangeAsync(new[] { entry }, cancellationToken);
+            await _notificationRepository.AddAsync(notification, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
@@ -118,7 +122,7 @@ namespace SmartBin.Services.Notifications
                     new[] { new { field = "pageSize", message = "pageSize must be between 1 and 100." } });
             }
 
-            var (items, totalItems, unreadCount) = await _notificationRepository.GetFeedForAdminAsync(
+            var (items, totalItems, unreadCount) = await _notificationRepository.GetFeedForUserAsync(
                 currentAdminId,
                 page,
                 pageSize,
@@ -180,7 +184,7 @@ namespace SmartBin.Services.Notifications
             int currentAdminId,
             CancellationToken cancellationToken = default)
         {
-            var remainingUnread = await _notificationRepository.MarkAllAsReadForAdminAsync(
+            var remainingUnread = await _notificationRepository.MarkAllAsReadForUserAsync(
                 currentAdminId,
                 DateTime.UtcNow,
                 cancellationToken);

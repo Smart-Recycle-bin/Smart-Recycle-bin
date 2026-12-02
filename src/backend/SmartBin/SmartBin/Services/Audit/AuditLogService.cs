@@ -109,6 +109,23 @@ namespace SmartBin.Services.Audit
             await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
 
+        public Task LogAsync(
+            int adminId,
+            string actionType,
+            string resourceType,
+            int resourceId,
+            string? reason = null,
+            CancellationToken cancellationToken = default)
+        {
+            return RecordAsync(
+                adminId,
+                actionType,
+                resourceType,
+                resourceId.ToString(CultureInfo.InvariantCulture),
+                string.IsNullOrWhiteSpace(reason) ? actionType : reason,
+                cancellationToken);
+        }
+
         public async Task<(List<AdminAuditLogItemDto> Items, PaginationMetaDto Meta)> GetAuditLogsAsync(
             int? adminId,
             string? actionType,

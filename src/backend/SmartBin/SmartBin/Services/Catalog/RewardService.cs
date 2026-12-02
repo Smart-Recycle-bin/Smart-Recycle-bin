@@ -431,9 +431,9 @@ namespace SmartBin.Services
             return UnarchiveRewardResult.Success;
         }
 
-        public async Task<bool> DecrementStockAsync(int rewardId, int quantity = 1)
+        public async Task<bool> DecrementStockAsync(int rewardId, int quantity = 1, CancellationToken cancellationToken = default)
         {
-            return await _rewardRepository.DecrementStockIfAvailableAsync(rewardId, quantity);
+            return await _rewardRepository.DecrementStockIfAvailableAsync(rewardId, quantity, cancellationToken);
         }
 
         public async Task<RedeemRewardResultDto> RedeemRewardAsync(

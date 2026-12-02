@@ -18,7 +18,7 @@ namespace SmartBin.Models.Constants
 
     public static class AdminNotificationAudiences
     {
-        public const string SysAdminBroadcast = "SYS_ADMIN";
+        public const string SysAdminBroadcast = "ADMIN_BROADCAST";
         public const string DirectAdmin = "DIRECT_ADMIN";
     }
 
@@ -26,6 +26,7 @@ namespace SmartBin.Models.Constants
     {
         public const string BinOffline = "BIN_OFFLINE";
         public const string InspectionReport = "INSPECTION_REPORT";
+        public const string DisposalSurvey = "DISPOSAL_SURVEY";
         public const string RewardStock = "REWARD_STOCK";
         public const string DirectAdmin = "DIRECT_ADMIN";
     }

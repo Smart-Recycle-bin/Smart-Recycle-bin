@@ -13,6 +13,14 @@ namespace SmartBin.Services.Audit
             string justification,
             CancellationToken cancellationToken = default);
 
+        Task LogAsync(
+            int adminId,
+            string actionType,
+            string resourceType,
+            int resourceId,
+            string? reason = null,
+            CancellationToken cancellationToken = default);
+
         Task<(List<AdminAuditLogItemDto> Items, PaginationMetaDto Meta)> GetAuditLogsAsync(
             int? adminId,
             string? actionType,

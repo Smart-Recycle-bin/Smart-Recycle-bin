@@ -45,5 +45,9 @@ namespace SmartBin.Repositories.Inspections
         Task<(int PointsDelta, int TransactionId)?> GetSessionAwardLedgerAsync(
             int sessionId,
             CancellationToken cancellationToken = default);
+
+        Task AcquireSessionLockAsync(
+            int sessionId,
+            CancellationToken cancellationToken = default);
     }
 }

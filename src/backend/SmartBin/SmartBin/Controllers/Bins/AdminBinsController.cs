@@ -13,10 +13,14 @@ namespace SmartBin.Controllers
     public class AdminBinsController : ControllerBase
     {
         private readonly IBinService _binService;
+        private readonly IMember5AnalyticsService _analyticsService;
 
-        public AdminBinsController(IBinService binService)
+        public AdminBinsController(
+            IBinService binService,
+            IMember5AnalyticsService analyticsService)
         {
             _binService = binService;
+            _analyticsService = analyticsService;
         }
 
         /// <summary>
@@ -37,12 +41,14 @@ namespace SmartBin.Controllers
             {
                 var (items, meta) = await _binService.GetAdminBinsAsync(
                     search, district, status, collectorId, page, pageSize, sortBy, sortDir);
+                var summary = await _analyticsService.GetAdminBinSummaryAsync();
 
                 return Ok(new
                 {
                     success = true,
                     data = items,
-                    meta
+                    meta,
+                    summary
                 });
             }
             catch (ApiException ex)
