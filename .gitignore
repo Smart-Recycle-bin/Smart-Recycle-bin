@@ -18,7 +18,7 @@ x86/
 [Aa][Rr][Mm]/
 [Aa][Rr][Mm]64/
 bld/
-[Bb]in/
+src/backend/**/[Bb]in/
 [Oo]bj/
 [Ll]og/
 [Ll]ogs/
@@ -62,3 +62,13 @@ docs/missing_apis.md
 docs/missing_api.md
 missing_apis.md
 missing_api.md
+
+# Angular / Node (web-admin)
+node_modules/
+dist/
+.angular/
+*.rar
+*.zip
+
+docs/
+uploads/

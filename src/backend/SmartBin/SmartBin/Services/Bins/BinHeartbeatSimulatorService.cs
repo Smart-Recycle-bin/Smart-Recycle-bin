@@ -1,9 +1,11 @@
-using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using SmartBin.Context;
 using SmartBin.Models.Constants;
+using SmartBin.Repositories.Abstractions;
+using SmartBin.Repositories.Bins;
+using SmartBin.Services.Notifications;
 
 namespace SmartBin.Services.Bins
 {
@@ -31,24 +33,47 @@ namespace SmartBin.Services.Bins
                 try
                 {
                     using var scope = _serviceProvider.CreateScope();
-                    var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                    var binRepository = scope.ServiceProvider.GetRequiredService<IBinRepository>();
+                    var notificationService = scope.ServiceProvider.GetRequiredService<IAdminNotificationService>();
+                    var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 
                     var threshold = DateTime.UtcNow.Subtract(_offlineTimeout);
 
-                    // Check bins with overdue heartbeats and update status to OFFLINE
-                    var overdueBins = await context.SmartBins
-                        .Where(b => b.Status != SmartBinStatus.Offline && b.LastHeartbeatAt.HasValue && b.LastHeartbeatAt < threshold)
-                        .ToListAsync(stoppingToken);
-
-                    if (overdueBins.Count > 0)
+                    await unitOfWork.BeginTransactionAsync(stoppingToken);
+                    List<(int BinId, string? Name, string? District)> transitionedBins;
+                    try
                     {
-                        foreach (var bin in overdueBins)
+                        transitionedBins = await binRepository.MarkOverdueBinsOfflineWithDetailsAsync(threshold, stoppingToken);
+
+                        foreach (var bin in transitionedBins)
                         {
-                            bin.Status = SmartBinStatus.Offline;
+                            var binLabel = !string.IsNullOrWhiteSpace(bin.Name)
+                                ? bin.Name
+                                : $"Bin#{bin.BinId:D3}";
+                            var districtText = !string.IsNullOrWhiteSpace(bin.District)
+                                ? $" ({bin.District})"
+                                : string.Empty;
+
+                            await notificationService.PublishToAdminsAsync(
+                                $"Bin #{bin.BinId} offline",
+                                $"{binLabel}{districtText} stopped responding to heartbeat pings and transitioned to OFFLINE.",
+                                AdminNotificationTypes.Danger,
+                                AdminNotificationSources.BinOffline,
+                                bin.BinId.ToString(CultureInfo.InvariantCulture),
+                                stoppingToken);
                         }
 
-                        await context.SaveChangesAsync(stoppingToken);
-                        _logger.LogInformation("Marked {Count} bin(s) as OFFLINE due to heartbeat timeout.", overdueBins.Count);
+                        await unitOfWork.CommitTransactionAsync(stoppingToken);
+                    }
+                    catch
+                    {
+                        await unitOfWork.RollbackTransactionAsync(stoppingToken);
+                        throw;
+                    }
+
+                    if (transitionedBins.Count > 0)
+                    {
+                        _logger.LogInformation("Marked {Count} bin(s) as OFFLINE due to heartbeat timeout.", transitionedBins.Count);
                     }
                 }
                 catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
