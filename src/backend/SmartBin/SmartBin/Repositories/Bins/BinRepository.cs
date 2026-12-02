@@ -320,6 +320,11 @@ namespace SmartBin.Repositories.Bins
             _context.SmartBins.Update(bin);
         }
 
+        public async Task AddServiceRecordAsync(ServiceRecord record, CancellationToken cancellationToken = default)
+        {
+            await _context.ServiceRecords.AddAsync(record, cancellationToken);
+        }
+
         public async Task AddDisposalItemAsync(DisposalItem item, CancellationToken cancellationToken = default)
         {
             await _context.DisposalItems.AddAsync(item, cancellationToken);

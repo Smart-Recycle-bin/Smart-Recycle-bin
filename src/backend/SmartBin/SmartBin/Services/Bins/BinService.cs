@@ -563,6 +563,55 @@ namespace SmartBin.Services.Bins
             };
         }
 
+        public async Task<ServiceBinResponseDto> ServiceBinAsync(
+            int binId,
+            int collectorId,
+            CancellationToken cancellationToken = default)
+        {
+            if (binId <= 0)
+            {
+                throw new ApiException(400, "VALIDATION_ERROR", "binId must be a positive integer.",
+                    new[] { new { field = "binId", message = "binId must be a positive integer." } });
+            }
+
+            // Tracked load: the changes below are detected by the change tracker.
+            var bin = await _binRepository.GetByIdAsync(binId, cancellationToken);
+            if (bin == null)
+            {
+                throw new ApiException(404, "NOT_FOUND", "Bin not found.");
+            }
+
+            if (bin.CollectorId != collectorId)
+            {
+                throw new ApiException(403, "FORBIDDEN", "You are not the assigned collector for this bin.");
+            }
+
+            var servicedAt = DateTime.UtcNow;
+
+            await _binRepository.AddServiceRecordAsync(new ServiceRecord
+            {
+                BinId = bin.BinId,
+                CollectorId = collectorId,
+                ServicedAt = servicedAt,
+                PreviousFillLevel = bin.FillLevel
+            }, cancellationToken);
+
+            bin.FillLevel = 0;
+            bin.Status = SmartBinStatus.Available;
+
+            // One SaveChanges => bin update + service record insert commit atomically
+            // inside EF Core's implicit transaction.
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return new ServiceBinResponseDto
+            {
+                BinId = bin.BinId,
+                Status = bin.Status,
+                FillLevel = bin.FillLevel,
+                ServicedAt = servicedAt
+            };
+        }
+
         private static double CalculateHaversineDistance(double lat1, double lon1, double lat2, double lon2)
         {
             const double R = 6371000.0; // Earth radius in meters

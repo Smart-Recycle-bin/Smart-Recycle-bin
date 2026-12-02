@@ -31,6 +31,7 @@ namespace SmartBin.Repositories.Bins
         Task<bool> ExistsSerialNumberOrQrAsync(string serialNumber, string qrCode, int? excludeBinId = null, CancellationToken cancellationToken = default);
         Task AddAsync(Models.SmartBin bin, CancellationToken cancellationToken = default);
         void Update(Models.SmartBin bin);
+        Task AddServiceRecordAsync(ServiceRecord record, CancellationToken cancellationToken = default);
         Task AddDisposalItemAsync(DisposalItem item, CancellationToken cancellationToken = default);
         Task<WasteType?> GetWasteTypeByNameAsync(string name, CancellationToken cancellationToken = default);
         Task<WasteType?> GetDefaultWasteTypeAsync(CancellationToken cancellationToken = default);
