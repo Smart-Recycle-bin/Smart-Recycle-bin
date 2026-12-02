@@ -36,6 +36,21 @@ namespace SmartBin.Tests.Infrastructure
 
             return Task.FromResult($"https://cdn.test/{folder}/{Guid.NewGuid():N}_{file.FileName}");
         }
+
+        public Task<string> UploadFileWithKeyAsync(Stream fileStream, string key, string contentType)
+        {
+            if (ShouldFail)
+            {
+                throw new InvalidOperationException("Simulated storage upload failure.");
+            }
+
+            return Task.FromResult($"https://cdn.test/{key}");
+        }
+
+        public Task DeleteFileAsync(string publicUrl)
+        {
+            return Task.CompletedTask;
+        }
     }
 
     public class TestMember5InspectionService : IMember5InspectionService
@@ -98,7 +113,16 @@ namespace SmartBin.Tests.Infrastructure
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
+            var contentRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "SmartBin"));
+            if (Directory.Exists(contentRoot))
+            {
+                builder.UseContentRoot(contentRoot);
+            }
+
             builder.UseEnvironment("Testing");
+            builder.UseSetting("ConnectionStrings:DefaultConnection", $"Data Source={_dbPath};Pooling=False");
+            builder.UseSetting("Jwt:Key", "SmartBin_Testing_Only_Signing_Key_At_Least_32_Bytes_Long!");
+            builder.UseSetting("Otp:HashKey", "SmartBin_Testing_Only_Otp_Hash_Key_At_Least_32_Chars!");
 
             // Pre-create the SQLite schema before Program.Main executes role seeding
             var preOptions = new DbContextOptionsBuilder<AppDbContext>()

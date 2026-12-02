@@ -1,0 +1,301 @@
+<div class="report-detail-page">
+  <!-- Page Header with Back Link & Title -->
+  <app-page-header
+    [title]="headerTitle()"
+    [subtitle]="headerSubtitle()"
+    backRoute="/review-queue"
+    backLabel="AI review queue"
+  >
+    <div page-actions>
+      @if (report(); as d) {
+        <app-badge
+          [label]="getStatusLabel(d.status)"
+          [variant]="getStatusBadgeVariant(d.status)"
+          [dot]="true"
+        />
+      }
+    </div>
+  </app-page-header>
+
+  @if (isNotFound()) {
+    <div class="not-found-container" data-testid="report-not-found">
+      <app-empty-state
+        title="Report not found"
+        description="The requested inspection report does not exist or may have been removed."
+        actionLabel="Back to AI review queue"
+        (actionClicked)="navigateBack()"
+      />
+    </div>
+  } @else if (error()) {
+    <div class="error-container">
+      <app-resource-state
+        [error]="error()"
+        (retry)="loadDetail()"
+      />
+    </div>
+  } @else if (isLoading()) {
+    <div class="loading-container">
+      <p>Loading inspection report detail...</p>
+    </div>
+  } @else if (report(); as d) {
+    <div class="detail-layout">
+      <!-- Left Column: Captured Frames & User Feedback -->
+      <div class="left-column">
+        <!-- Captured Frames Card -->
+        <div class="detail-card">
+          <div class="card-header">
+            <div class="header-with-icon">
+              <app-icon name="camera" size="sm" />
+              <h2 class="card-title">Captured frames</h2>
+            </div>
+            @if (d.capturedFrames.length > 0) {
+              <span class="card-helper-tag">{{ d.capturedFrames.length }} frames · click to enlarge</span>
+            } @else {
+              <span class="card-helper-tag">No frame URL stored</span>
+            }
+          </div>
+
+          @if (d.capturedFrames.length > 0) {
+            <div class="frames-grid">
+              @for (frame of d.capturedFrames; track $index) {
+                <div
+                  class="frame-card"
+                  (click)="openZoomModal(frame)"
+                  role="button"
+                  tabindex="0"
+                  (keydown.enter)="openZoomModal(frame)"
+                  (keydown.space)="openZoomModal(frame)"
+                >
+                  <img
+                    [src]="frame"
+                    alt="Inspection frame {{$index + 1}}"
+                    class="frame-image"
+                    (error)="$any($event.target).style.display='none'"
+                  />
+                  <div class="frame-fallback">
+                    <app-icon name="camera" size="md" />
+                    <span>Frame {{ $index + 1 }}</span>
+                  </div>
+                  <div class="frame-hover-overlay">
+                    <app-icon name="eye" size="sm" />
+                    <span>Enlarge</span>
+                  </div>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="confidence-note">No captured frame image URL was recorded for this disposal item.</p>
+          }
+        </div>
+
+        <!-- User Rejection Feedback Card -->
+        <div class="detail-card">
+          <div class="card-header">
+            <div class="header-with-icon">
+              <app-icon name="alert-circle" size="sm" />
+              <h2 class="card-title">User rejection feedback</h2>
+            </div>
+            <span class="rejection-badge">Survey disputed</span>
+          </div>
+
+          <div class="feedback-meta">
+            <span class="user-name">{{ d.userName }}</span>
+            <span class="bullet-separator">·</span>
+            <span class="feedback-date">{{ d.date | dateTime }}</span>
+          </div>
+
+          <blockquote class="feedback-quote">
+            “{{ d.userFeedback }}”
+          </blockquote>
+        </div>
+      </div>
+
+      <!-- Right Column: ML Inference Output & Admin Actions -->
+      <div class="right-column">
+        <!-- ML Inference Output Card -->
+        <div class="detail-card">
+          <div class="card-header">
+            <div class="header-with-icon">
+              <app-icon name="cpu" size="sm" />
+              <h2 class="card-title">ML inference output</h2>
+            </div>
+            <span class="model-tag">{{ d.mlModelVersion || 'Model version: Not Tracked' }}</span>
+          </div>
+
+          <div class="ml-meta-grid">
+            <div class="meta-item">
+              <span class="meta-label">Predicted waste type</span>
+              <span class="meta-value highlight-value">{{ d.predictedWasteType }}</span>
+            </div>
+            <div class="meta-item">
+              <span class="meta-label">Estimated points</span>
+              <span class="meta-value">{{ d.estimatedPoints }} pts</span>
+            </div>
+          </div>
+
+          <div class="confidence-section">
+            <h3 class="confidence-title">Classification confidence</h3>
+            @if (confidenceEntries().length > 0) {
+              <div class="confidence-list">
+                @for (entry of confidenceEntries(); track entry.className) {
+                  <div class="confidence-row">
+                    <div class="confidence-row-header">
+                      <span class="class-name">{{ entry.className }}</span>
+                      <span class="class-pct">{{ entry.percent }}%</span>
+                    </div>
+                    <app-progress
+                      [value]="entry.percent"
+                      [max]="100"
+                      [color]="entry.color"
+                      size="sm"
+                    />
+                  </div>
+                }
+              </div>
+              @if (!hasClassDistribution()) {
+                <p class="confidence-note">Only single predicted-class confidence is persisted; multi-class distribution is Not Tracked.</p>
+              }
+            } @else {
+              <p class="confidence-note">Not Tracked</p>
+            }
+          </div>
+        </div>
+
+        <!-- Admin Actions Card -->
+        <div class="detail-card actions-card">
+          <div class="card-header">
+            <div class="header-with-icon">
+              <app-icon name="shield" size="sm" />
+              <h2 class="card-title">Admin actions</h2>
+            </div>
+            @if (isQueuedForRetraining()) {
+              <span class="resolved-note">Queued for retraining</span>
+            } @else if (!isPending()) {
+              <span class="resolved-note">Resolved</span>
+            }
+          </div>
+
+          @if (isQueuedForRetraining()) {
+            <p class="resolved-alert">
+              Report resolved and recorded in the local retraining queue. No automated ML training worker is connected.
+            </p>
+          } @else if (!isPending()) {
+            <p class="resolved-alert">
+              This report has already been reviewed. Resolution actions are locked; you may still queue the confirmed label locally.
+            </p>
+          }
+
+          @if (!isPending() && (d.reviewDecision || d.adminJustification)) {
+            <div class="resolution-summary">
+              @if (d.reviewDecision) {
+                <p class="confidence-note">
+                  <strong>Decision:</strong> {{ d.reviewDecision }}
+                  @if (d.confirmedWasteType) {
+                    · <strong>Confirmed type:</strong> {{ d.confirmedWasteType }}
+                  }
+                </p>
+              }
+              @if (d.adminJustification) {
+                <p class="confidence-note"><strong>Justification:</strong> {{ d.adminJustification }}</p>
+              }
+            </div>
+          }
+
+          <div class="actions-body">
+            @if (isPending()) {
+              <app-textarea
+                label="Admin justification"
+                placeholder="Optional justification note (defaults to standard review note if left blank)..."
+                [rows]="2"
+                [maxLength]="500"
+                [value]="adminJustification()"
+                [disabled]="isSubmittingAction()"
+                (valueChange)="adminJustification.set($event)"
+              />
+            }
+
+            <!-- Action 1: Correct Category -->
+            <div class="action-section">
+              <label class="action-label" for="report-correct-category-select">Set correct category</label>
+              <div class="correct-category-row">
+                <app-select
+                  id="report-correct-category-select"
+                  [options]="wasteTypeOptions()"
+                  [value]="selectedWasteType()"
+                  placeholder="Select waste category..."
+                  ariaLabel="Set correct category"
+                  [disabled]="!isPending() || isSubmittingAction()"
+                  (valueChange)="handleWasteTypeChange($event)"
+                />
+                <app-button
+                  variant="primary"
+                  [disabled]="!isPending() || isSubmittingAction() || !selectedWasteType()"
+                  [loading]="isSubmittingAction()"
+                  (clicked)="applyCorrectCategory()"
+                >
+                  Apply
+                </app-button>
+              </div>
+            </div>
+
+            <div class="divider"></div>
+
+            <!-- Action 2 & 3: Dismiss & Queue for Local Retraining -->
+            <div class="secondary-actions-row">
+              <app-button
+                variant="ghost"
+                [disabled]="!isPending() || isSubmittingAction()"
+                (clicked)="applyDismiss()"
+              >
+                ML was correct / dismiss
+              </app-button>
+
+              <app-button
+                variant="secondary"
+                [disabled]="!canSendToRetraining() || isSubmittingAction()"
+                (clicked)="applyRetrain()"
+              >
+                Queue for retraining
+              </app-button>
+            </div>
+            @if (isPending()) {
+              <p class="confidence-note">Resolve with Correct or Dismiss before queuing this report for retraining.</p>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Image Zoom Modal -->
+  <app-modal
+    [open]="isZoomModalOpen()"
+    title="Captured Frame Inspection"
+    size="lg"
+    (closed)="closeZoomModal()"
+  >
+    <div class="zoomed-frame-container">
+      @if (zoomedFrameUrl(); as url) {
+        <img
+          [src]="url"
+          alt="Enlarged captured frame"
+          class="zoomed-image"
+          (error)="$any($event.target).style.display='none'"
+        />
+        <div class="zoom-fallback">
+          <app-icon name="camera" size="lg" />
+          <p>Frame Preview Unavailable</p>
+        </div>
+      }
+    </div>
+
+    <div modal-footer class="modal-footer-actions">
+      <app-button
+        variant="ghost"
+        (clicked)="closeZoomModal()"
+      >
+        Close
+      </app-button>
+    </div>
+  </app-modal>
+</div>

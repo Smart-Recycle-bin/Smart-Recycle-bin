@@ -110,8 +110,8 @@ namespace SmartBin.Tests
             {
                 using var deviceClient = _factory.CreateClient();
                 using var form = CreateImageForm("plastic.jpg");
-                await Assert.ThrowsAnyAsync<Exception>(() =>
-                    deviceClient.PostAsync($"/api/v1/sessions/{sessionId}/items", form));
+                var response = await deviceClient.PostAsync($"/api/v1/sessions/{sessionId}/items", form);
+                Assert.Equal(HttpStatusCode.InternalServerError, response.StatusCode);
             }
             finally
             {

@@ -1,4 +1,6 @@
+using Microsoft.Extensions.FileProviders;
 using SmartBin.Context;
+using SmartBin.Context.Seeding;
 using SmartBin.DependencyInjection;
 using SmartBin.Hubs;
 
@@ -22,15 +24,21 @@ namespace SmartBin
 
             // Configure Services via Modular Extensions
             builder.Services.AddApiControllers();
-            builder.Services.AddCorsPolicy();
+            builder.Services.AddCorsPolicy(builder.Configuration);
             builder.Services.AddPersistence(builder.Configuration);
             builder.Services.AddApplicationServices();
             builder.Services.AddJwtAuthentication(builder.Configuration);
 
             var app = builder.Build();
 
-            // Seed Roles, Users, Bins and Rewards
-            await DataSeeder.SeedAsync(app.Services);
+            // Core role initialization across environments
+            await DataSeeder.SeedRolesAsync(app.Services);
+
+            // Demo users and sample records only in Development
+            if (app.Environment.IsDevelopment())
+            {
+                await AdminDemoDataSeeder.SeedAsync(app.Services);
+            }
 
             // HTTP Request Pipeline
             if (app.Environment.IsDevelopment())
@@ -40,6 +48,18 @@ namespace SmartBin
             }
 
             app.UseCors();
+
+            if (app.Environment.IsDevelopment())
+            {
+                var uploadsRootPath = Path.Combine(app.Environment.ContentRootPath, "wwwroot", "uploads");
+                Directory.CreateDirectory(uploadsRootPath);
+
+                app.UseStaticFiles(new StaticFileOptions
+                {
+                    FileProvider = new PhysicalFileProvider(uploadsRootPath),
+                    RequestPath = "/uploads"
+                });
+            }
 
             app.UseAuthentication();
             app.UseAuthorization();

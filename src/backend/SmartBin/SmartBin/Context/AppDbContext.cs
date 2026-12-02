@@ -25,6 +25,11 @@ namespace SmartBin.Context
         public DbSet<DisposalSurvey> DisposalSurveys { get; set; }
         public DbSet<SurveyResponse> SurveyResponses { get; set; }
         public DbSet<LedgerTransaction> LedgerTransactions { get; set; }
+        public DbSet<LedgerAdjustmentIdempotency> LedgerAdjustmentIdempotencies { get; set; }
+        public DbSet<BadgeDefinition> BadgeDefinitions { get; set; }
+        public DbSet<AuditLog> AuditLogs { get; set; }
+        public DbSet<AdminNotification> AdminNotifications { get; set; }
+        public DbSet<InspectionReport> InspectionReports { get; set; }
 
         protected override void OnModelCreating(ModelBuilder builder)
         {
