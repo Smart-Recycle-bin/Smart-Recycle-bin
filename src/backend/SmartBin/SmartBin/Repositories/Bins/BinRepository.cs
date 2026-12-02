@@ -68,6 +68,20 @@ namespace SmartBin.Repositories.Bins
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<List<Models.SmartBin>> GetByCollectorIdAsync(
+            int collectorId,
+            int maxItems,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.SmartBins
+                .AsNoTracking()
+                .Where(b => b.CollectorId == collectorId)
+                .OrderByDescending(b => b.FillLevel)
+                .ThenBy(b => b.BinId)
+                .Take(maxItems)
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<(List<AdminBinDto> Items, int TotalItems)> GetAdminBinsPagedAsync(
             string? search,
             string? district,

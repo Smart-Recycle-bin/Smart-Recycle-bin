@@ -18,6 +18,8 @@ namespace SmartBin.Services.Bins
         private readonly UserManager<ApplicationUser> _userManager;
 
         private const int MaxMapItems = 5000;
+        private const int MaxCollectorBins = 500;
+        private const decimal OverflowFillThreshold = 95m;
 
         private static readonly HashSet<string> AllowedAdminSortFields = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -610,6 +612,33 @@ namespace SmartBin.Services.Bins
                 FillLevel = bin.FillLevel,
                 ServicedAt = servicedAt
             };
+        }
+
+        public async Task<List<CollectorBinDto>> GetCollectorBinsAsync(
+            int collectorId,
+            CancellationToken cancellationToken = default)
+        {
+            // Ownership filter is applied in SQL by the repository (WHERE CollectorId = @collectorId).
+            var bins = await _binRepository.GetByCollectorIdAsync(collectorId, MaxCollectorBins, cancellationToken);
+
+            return bins.Select(b => new CollectorBinDto
+            {
+                BinId = b.BinId,
+                Status = b.Status,
+                FillLevel = b.FillLevel,
+                OverflowAlert = IsOverflowAlert(b.FillLevel, b.Status)
+            }).ToList();
+        }
+
+        /// <summary>
+        /// Overflow alert rule (collector endpoints): fill level at/above 95% OR stored status NEEDS_SERVICE_95.
+        /// Status and fill level are checked independently because nothing guarantees they stay in sync
+        /// (e.g. an OFFLINE bin can still be 96% full).
+        /// </summary>
+        private static bool IsOverflowAlert(decimal fillLevel, string status)
+        {
+            return fillLevel >= OverflowFillThreshold ||
+                   string.Equals(status, SmartBinStatus.NeedsService95, StringComparison.OrdinalIgnoreCase);
         }
 
         private static double CalculateHaversineDistance(double lat1, double lon1, double lat2, double lon2)

@@ -9,6 +9,7 @@ namespace SmartBin.Repositories.Bins
         Task<Models.SmartBin?> GetByIdentifierAsync(string identifier, CancellationToken cancellationToken = default);
         Task<Models.SmartBin?> GetByIdWithCollectorAsync(int binId, CancellationToken cancellationToken = default);
         Task<List<Models.SmartBin>> GetAllForSpatialQueryAsync(CancellationToken cancellationToken = default);
+        Task<List<Models.SmartBin>> GetByCollectorIdAsync(int collectorId, int maxItems, CancellationToken cancellationToken = default);
         Task<(List<AdminBinDto> Items, int TotalItems)> GetAdminBinsPagedAsync(
             string? search,
             string? district,
