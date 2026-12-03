@@ -1,5 +1,4 @@
-﻿
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
 namespace SmartBin.Models
@@ -8,7 +7,6 @@ namespace SmartBin.Models
     public class NotificationRecipient
     {
         public int NotificationId { get; set; }
-
         public int UserId { get; set; }
 
         [Required]
@@ -17,9 +15,6 @@ namespace SmartBin.Models
         public DateTime? ReadAt { get; set; }
 
         [ForeignKey(nameof(NotificationId))]
-        public Notification Notification { get; set; }
-
-        [ForeignKey(nameof(UserId))]
-        public ApplicationUser User { get; set; } 
+        public Notification Notification { get; set; } = null!;
     }
 }

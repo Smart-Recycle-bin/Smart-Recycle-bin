@@ -1,5 +1,4 @@
-﻿
-using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.EntityFrameworkCore;
 using SmartBin.Context;
 using SmartBin.DTOs.Notifications;
 using SmartBin.Models;
@@ -16,87 +15,33 @@ namespace SmartBin.Repositories.Notifications
             _context = context;
         }
 
-        // Add a new notification
-        public async Task AddAsync(
-            Notification notification,
-            CancellationToken cancellationToken = default)
+        public async Task AddAsync(Notification notification, CancellationToken cancellationToken = default)
         {
-            await _context.Notifications.AddAsync(
-                notification,
-                cancellationToken);
+            await _context.Notifications.AddAsync(notification, cancellationToken);
         }
 
-        // Get all users assigned to a specific role
-        public async Task<List<int>> GetUserIdsByRoleAsync(
-            string roleName,
-            CancellationToken cancellationToken = default)
+        public async Task<List<int>> GetUserIdsByRoleAsync(string roleName, CancellationToken cancellationToken = default)
         {
-            return await (
-                from ur in _context.UserRoles.AsNoTracking()
-                join r in _context.Roles.AsNoTracking()
-                    on ur.RoleId equals r.Id
-                where r.Name == roleName
-                select ur.UserId
-            ).ToListAsync(cancellationToken);
-        }
-
-        // Get paginated notifications for a specific user
-        public async Task<List<NotificationRecipient>> GetUserNotificationsAsync(
-            int userId,
-            int page,
-            int pageSize,
-            CancellationToken cancellationToken = default)
-        {
-            return await _context.NotificationRecipients
+            var roleId = await _context.Roles
                 .AsNoTracking()
-                .Include(r => r.Notification)
-                .Where(r => r.UserId == userId)
-                .OrderByDescending(r => r.Notification.CreatedAt)
-                .ThenByDescending(r => r.NotificationId)
-                .Skip((page - 1) * pageSize)
-                .Take(pageSize)
-                .ToListAsync(cancellationToken);
-        }
+                .Where(r => r.Name == roleName)
+                .Select(r => (int?)r.Id)
+                .FirstOrDefaultAsync(cancellationToken);
 
-        // Get unread notifications count for a specific user
-        public async Task<int> GetUnreadCountAsync(
-            int userId,
-            CancellationToken cancellationToken = default)
-        {
-            return await _context.NotificationRecipients
-                .CountAsync(
-                    r => r.UserId == userId && !r.IsRead,
-                    cancellationToken);
-        }
-
-        // Get a specific notification belonging to a specific user
-        public async Task<NotificationRecipient?> GetUserNotificationAsync(
-            int notificationId,
-            int userId,
-            CancellationToken cancellationToken = default)
-        {
-            return await _context.NotificationRecipients
-                .Include(r => r.Notification)
-                .FirstOrDefaultAsync(
-                    r => r.NotificationId == notificationId &&
-                         r.UserId == userId,
-                    cancellationToken);
-        }
-        public async Task<List<int>> GetUserIdsByRolesAsync(
-    IEnumerable<string> roleNames,
-    CancellationToken cancellationToken = default)
-        {
-            var roles = roleNames.ToList();
+            if (!roleId.HasValue)
+            {
+                return new List<int>();
+            }
 
             return await (
-                from ur in _context.UserRoles.AsNoTracking()
-                join r in _context.Roles.AsNoTracking()
-                    on ur.RoleId equals r.Id
-                where r.Name != null && roles.Contains(r.Name)
-                select ur.UserId
-            )
-            .Distinct()
-            .ToListAsync(cancellationToken);
+                from u in _context.Users.AsNoTracking()
+                join ur in _context.UserRoles.AsNoTracking() on u.Id equals ur.UserId
+                where ur.RoleId == roleId.Value &&
+                      u.AccountStatus.ToLower() == "active"
+                orderby u.Id
+                select u.Id)
+                .Distinct()
+                .ToListAsync(cancellationToken);
         }
 
         public Task<List<int>> GetActiveAdminIdsAsync(CancellationToken cancellationToken = default)

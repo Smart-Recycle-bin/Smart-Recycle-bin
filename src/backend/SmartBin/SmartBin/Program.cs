@@ -3,7 +3,6 @@ using Microsoft.Extensions.FileProviders;
 using SmartBin.Context;
 using SmartBin.Context.Seeding;
 using SmartBin.DependencyInjection;
-using SmartBin.Firebase;
 using SmartBin.Hubs;
 
 namespace SmartBin
@@ -13,7 +12,6 @@ namespace SmartBin
         public static async Task Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
-            FirebaseInitializer.Initialize(builder.Configuration);
 
             // Allow multipart uploads up to 5 MB (4 MB photo + overhead)
             builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>

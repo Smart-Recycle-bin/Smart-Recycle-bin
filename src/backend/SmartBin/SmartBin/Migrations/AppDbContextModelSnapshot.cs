@@ -824,9 +824,6 @@ namespace SmartBin.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("NotificationId"));
 
-                    b.Property<int?>("ApplicationUserId")
-                        .HasColumnType("int");
-
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -866,9 +863,9 @@ namespace SmartBin.Migrations
 
                     b.HasKey("NotificationId");
 
-                    b.HasIndex("ApplicationUserId");
+                    b.HasIndex("CreatedAt", "NotificationId");
 
-                    b.ToTable("NOTIFICATION");
+                    b.ToTable("NOTIFICATION", (string)null);
                 });
 
             modelBuilder.Entity("SmartBin.Models.NotificationRecipient", b =>
@@ -1230,51 +1227,6 @@ namespace SmartBin.Migrations
                     b.HasIndex("UserSelectedTypeId");
 
                     b.ToTable("SURVEY_RESPONSE", (string)null);
-                });
-
-            modelBuilder.Entity("SmartBin.Models.UserDeviceToken", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("DeviceToken")
-                        .IsRequired()
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
-
-                    b.Property<string>("DeviceTokenHash")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("nvarchar(64)");
-
-                    b.Property<string>("DeviceType")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("LastUsedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("DeviceTokenHash")
-                        .IsUnique();
-
-                    b.HasIndex("UserId");
-
-                    b.ToTable("USER_DEVICE_TOKEN", (string)null);
                 });
 
             modelBuilder.Entity("SmartBin.Models.Voucher", b =>
@@ -1658,13 +1610,6 @@ namespace SmartBin.Migrations
                     b.Navigation("Wallet");
                 });
 
-            modelBuilder.Entity("SmartBin.Models.Notification", b =>
-                {
-                    b.HasOne("SmartBin.Models.ApplicationUser", null)
-                        .WithMany("SentNotifications")
-                        .HasForeignKey("ApplicationUserId");
-                });
-
             modelBuilder.Entity("SmartBin.Models.NotificationRecipient", b =>
                 {
                     b.HasOne("SmartBin.Models.Notification", "Notification")
@@ -1673,15 +1618,13 @@ namespace SmartBin.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("SmartBin.Models.ApplicationUser", "User")
-                        .WithMany("ReceivedNotifications")
+                    b.HasOne("SmartBin.Models.ApplicationUser", null)
+                        .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("Notification");
-
-                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("SmartBin.Models.RefreshToken", b =>
@@ -1778,17 +1721,6 @@ namespace SmartBin.Migrations
                     b.Navigation("UserSelectedType");
                 });
 
-            modelBuilder.Entity("SmartBin.Models.UserDeviceToken", b =>
-                {
-                    b.HasOne("SmartBin.Models.ApplicationUser", "User")
-                        .WithMany("DeviceTokens")
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("User");
-                });
-
             modelBuilder.Entity("SmartBin.Models.Voucher", b =>
                 {
                     b.HasOne("SmartBin.Models.Reward", "Reward")
@@ -1817,15 +1749,6 @@ namespace SmartBin.Migrations
                         .IsRequired();
 
                     b.Navigation("User");
-                });
-
-            modelBuilder.Entity("SmartBin.Models.ApplicationUser", b =>
-                {
-                    b.Navigation("DeviceTokens");
-
-                    b.Navigation("ReceivedNotifications");
-
-                    b.Navigation("SentNotifications");
                 });
 
             modelBuilder.Entity("SmartBin.Models.DisposalSession", b =>
