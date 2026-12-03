@@ -145,5 +145,43 @@ namespace SmartBin.Controllers
                 });
             }
         }
+
+        /// <summary>
+        /// E62 — Mark an assigned bin as serviced (OPS_COLLECTOR, assigned collector only)
+        /// </summary>
+        [HttpPost("{binId:int}/service")]
+        [Authorize(Roles = "OPS_COLLECTOR")]
+        [ProducesResponseType(typeof(ApiResponse<ServiceBinResponseDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> ServiceBin(
+            [FromRoute] int binId,
+            CancellationToken cancellationToken = default)
+        {
+            // Collector identity comes from the JWT only — never from the request.
+            if (!User.TryGetUserId(out var collectorId) || collectorId <= 0)
+            {
+                return Unauthorized(new
+                {
+                    success = false,
+                    error = new
+                    {
+                        code = "UNAUTHORIZED",
+                        message = "Access token is missing or invalid."
+                    }
+                });
+            }
+
+            // ApiException (400/403/404) is translated to the error envelope by ApiExceptionFilter.
+            var result = await _binService.ServiceBinAsync(binId, collectorId, cancellationToken);
+
+            return Ok(new
+            {
+                success = true,
+                data = result
+            });
+        }
     }
 }
