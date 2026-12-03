@@ -16,6 +16,9 @@ class ApiEndpoints {
   static const String changePassword = '/auth/password';
   static const String refreshToken = '/auth/refresh-token';
 
+  // Device Tokens (FCM)
+  static const String deviceTokens = '/device-tokens';
+
   // Profile
   static const String profile = '/profile';
   static const String uploadAvatar = '/profile/photo';

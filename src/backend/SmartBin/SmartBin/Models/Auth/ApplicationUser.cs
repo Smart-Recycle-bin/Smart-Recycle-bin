@@ -16,5 +16,15 @@ namespace SmartBin.Models
         public int WarningCount { get; set; } = 0;
 
         public DateTime LastActiveAt { get; set; }
+
+        public ICollection<NotificationRecipient> ReceivedNotifications { get; set; }
+            = new List<NotificationRecipient>();
+
+        public ICollection<Notification> SentNotifications { get; set; }
+            = new List<Notification>();
+
+        public ICollection<UserDeviceToken> DeviceTokens { get; set; }
+            = new List<UserDeviceToken>();
+
     }
 }

@@ -9,7 +9,7 @@ class AppConfig {
 
   /// Development base URL
   /// Supported when running `adb reverse tcp:5121 tcp:5121`:
-  static const String apiBaseUrl = 'http://localhost:5121/api/v1';
+  static const String apiBaseUrl = 'http://192.168.1.247:5121/api/v1';
 
   /// Simulated network latency for mock mode (in milliseconds)
   static const int mockLatencyMs = 250;

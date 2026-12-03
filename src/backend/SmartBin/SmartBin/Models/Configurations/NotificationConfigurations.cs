@@ -1,34 +1,28 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿
+using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using SmartBin.Models;
 
-namespace SmartBin.Configurations
+public class NotificationRecipientConfiguration
+    : IEntityTypeConfiguration<NotificationRecipient>
 {
-    public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
+    public void Configure(EntityTypeBuilder<NotificationRecipient> builder)
     {
-        public void Configure(EntityTypeBuilder<Notification> builder)
+        builder.ToTable("NOTIFICATION_RECIPIENT");
+
+        builder.HasKey(r => new
         {
-            builder.ToTable("NOTIFICATION");
-            builder.HasKey(n => n.NotificationId);
-        }
-    }
+            r.NotificationId,
+            r.UserId
+        });
 
-    public class NotificationRecipientConfiguration : IEntityTypeConfiguration<NotificationRecipient>
-    {
-        public void Configure(EntityTypeBuilder<NotificationRecipient> builder)
-        {
-            builder.ToTable("NOTIFICATION_RECIPIENT");
-            builder.HasKey(r => new { r.NotificationId, r.UserId });
+        builder.HasOne(r => r.Notification)
+            .WithMany(n => n.Recipients)
+            .HasForeignKey(r => r.NotificationId)
+            .OnDelete(DeleteBehavior.Cascade);
 
-            builder.HasOne(r => r.Notification)
-                .WithMany(n => n.Recipients)
-                .HasForeignKey(r => r.NotificationId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            builder.HasOne<ApplicationUser>()
-                .WithMany()
-                .HasForeignKey(r => r.UserId)
-                .OnDelete(DeleteBehavior.Restrict);
-        }
+        builder.HasOne(r => r.User)
+            .WithMany(u => u.ReceivedNotifications)
+            .HasForeignKey(r => r.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }
