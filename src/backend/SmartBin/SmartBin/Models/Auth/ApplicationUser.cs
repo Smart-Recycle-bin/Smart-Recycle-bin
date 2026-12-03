@@ -37,5 +37,15 @@ namespace SmartBin.Models
         public string? UnsuspensionReason { get; set; }
 
         public int? UnsuspendedByAdminId { get; set; }
+
+        public ICollection<NotificationRecipient> ReceivedNotifications { get; set; }
+            = new List<NotificationRecipient>();
+
+        public ICollection<Notification> SentNotifications { get; set; }
+            = new List<Notification>();
+
+        public ICollection<UserDeviceToken> DeviceTokens { get; set; }
+            = new List<UserDeviceToken>();
+
     }
 }

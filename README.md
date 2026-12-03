@@ -196,9 +196,9 @@ gantt
 ---
 
 ## 7. Instructor & Supervision
-- **Instructor / Academic Supervisor:** **[Instructor Name]**
+- **Instructor / Academic Supervisor:** **Eng.Ayed Ali**
 - **Training Initiative / Track:** Software Development Track (Full-Stack .NET, Mobile & Cloud)
-- **Supervising Institution:** YAT Learning Centers / Information Technology Institute (MCIT / DEPI Initiative)
+- **Supervising Institution:** YAT Learning / Information Technology Institute (MCIT / DEPI Initiative)
 
 ---
 
@@ -224,7 +224,7 @@ Smart-Recycle-bin/
 ### 🔗 Project Deliverable Links
 - **Interactive UI/UX Prototype:** [EcoBin Mobile Figma Design Prototype](https://www.figma.com/design/MZPYvOei74jV7NKwTf6vLO/Untitled?node-id=0-1&t=ABeZOigsrJWrVioC-1)
 - **Mobile UI/UX Design Specification (PDF):** [EcoBinUI Mobile.pdf (Main Branch)](https://github.com/Smart-Recycle-bin/Smart-Recycle-bin/blob/main/docs/EcoBinUI%20Mobile.pdf) | [Local File](./docs/EcoBinUI%20Mobile.pdf)
-- **Project Presentation & Cloud Drive:** [Google Drive Folder](https://drive.google.com/) *(Add Google Drive Link)*
+- **Project Presentation & Cloud Drive:** [Google Drive Folder]([https://drive.google.com/](https://drive.google.com/drive/folders/1wq8Fy2wFHD_6KSCNlfqy7LihXcbXJkwD?usp=sharing)) *([Google Drive Link](https://drive.google.com/drive/folders/1wq8Fy2wFHD_6KSCNlfqy7LihXcbXJkwD?usp=sharing))*
 - **Technical Documentation Directory:** [Browse `docs/` Folder](./docs/)
   - [Mobile UI/UX Design Specification (EcoBinUI Mobile.pdf)](https://github.com/Smart-Recycle-bin/Smart-Recycle-bin/blob/main/docs/EcoBinUI%20Mobile.pdf)
   - [Feature Prioritization & Scenarios (Smart-Waste-Management-Features.md)](./docs/Smart-Waste-Management-Features.md)

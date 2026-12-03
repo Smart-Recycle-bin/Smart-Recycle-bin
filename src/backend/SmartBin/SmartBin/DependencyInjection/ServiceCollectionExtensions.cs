@@ -40,6 +40,7 @@ using SmartBin.Services.Sessions;
 using SmartBin.Services.Surveys;
 using SmartBin.Services.Users;
 using SmartBin.Services.Wallets;
+using System.Text;
 
 namespace SmartBin.DependencyInjection
 {
@@ -233,6 +234,7 @@ namespace SmartBin.DependencyInjection
             services.AddScoped<IAdminLookupRepository, AdminLookupRepository>();
             services.AddScoped<IAdminAnalyticsRepository, AdminAnalyticsRepository>();
             services.AddScoped<IGamificationRepository, GamificationRepository>();
+            services.AddScoped<IDeviceTokenRepository, DeviceTokenRepository>();
 
             return services;
         }
@@ -286,6 +288,10 @@ namespace SmartBin.DependencyInjection
             services.AddScoped<IGamificationService, GamificationService>();
             services.AddHostedService<SessionTimeoutBackgroundService>();
 
+            services.AddScoped<INotificationService, NotificationService>();
+
+            services.AddScoped<IDeviceTokenService, DeviceTokenService>();
+            services.AddScoped<IFirebasePushService, FirebasePushService>();
             return services;
         }
 
