@@ -10,7 +10,7 @@ using SmartBin.Tests.Infrastructure;
 namespace SmartBin.Tests
 {
     /// <summary>
-    /// Collector &amp; fleet operations: E62 (service bin), E63-A (my bins).
+    /// Collector &amp; fleet operations: E62 (service bin), E63-A (my bins), E63-B (my bin details).
     /// </summary>
     public class CollectorBinsTests : IAsyncLifetime
     {
@@ -325,8 +325,169 @@ namespace SmartBin.Tests
         }
 
         // ---------------------------------------------------------------
+        // E63-B — GET /api/v1/collector/bins/{binId}
+        // ---------------------------------------------------------------
+
+        [Fact]
+        public async Task GetMyBinDetails_AssignedBin_ReturnsExactlyTheSevenContractFields()
+        {
+            var binId = _factory.Full80BinId; // seeded FULL_80 with FillLevel 82
+            await SetBinLocationAsync(binId, 30.0444m, 31.2357m);
+            await AssignBinAsync(binId, _factory.CollectorId);
+
+            using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var before = DateTime.UtcNow;
+            var response = await client.GetAsync($"/api/v1/collector/bins/{binId}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var root = doc.RootElement;
+            Assert.True(root.GetProperty("success").GetBoolean());
+
+            var data = root.GetProperty("data");
+            Assert.Equal(
+                new[] { "binId", "fillLevel", "latitude", "longitude", "overflowAlert", "predictedFullAt", "status" },
+                data.EnumerateObject().Select(p => p.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
+
+            Assert.Equal(binId, data.GetProperty("binId").GetInt32());
+            Assert.Equal(30.0444m, data.GetProperty("latitude").GetDecimal());
+            Assert.Equal(31.2357m, data.GetProperty("longitude").GetDecimal());
+            Assert.Equal(SmartBinStatus.Full80, data.GetProperty("status").GetString());
+            Assert.Equal(82m, data.GetProperty("fillLevel").GetDecimal());
+            Assert.False(data.GetProperty("overflowAlert").GetBoolean());
+
+            var predictedFullAt = data.GetProperty("predictedFullAt").GetDateTime().ToUniversalTime();
+            Assert.True(predictedFullAt > before, "predictedFullAt must be in the future.");
+        }
+
+        [Fact]
+        public async Task GetMyBinDetails_NeedsService95Bin_HasOverflowAlert()
+        {
+            var binId = _factory.NeedsServiceBinId; // seeded NEEDS_SERVICE_95 with FillLevel 96
+            await AssignBinAsync(binId, _factory.CollectorId);
+
+            using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var response = await client.GetAsync($"/api/v1/collector/bins/{binId}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var data = doc.RootElement.GetProperty("data");
+            Assert.Equal(SmartBinStatus.NeedsService95, data.GetProperty("status").GetString());
+            Assert.True(data.GetProperty("overflowAlert").GetBoolean());
+        }
+
+        [Fact]
+        public async Task GetMyBinDetails_BinWithoutCoordinates_ReturnsNullLatLng()
+        {
+            var binId = _factory.Full80BinId;
+            await SetBinLocationAsync(binId, null, null);
+            await AssignBinAsync(binId, _factory.CollectorId);
+
+            using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var response = await client.GetAsync($"/api/v1/collector/bins/{binId}");
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var data = doc.RootElement.GetProperty("data");
+            Assert.Equal(JsonValueKind.Null, data.GetProperty("latitude").ValueKind);
+            Assert.Equal(JsonValueKind.Null, data.GetProperty("longitude").ValueKind);
+        }
+
+        [Fact]
+        public async Task GetMyBinDetails_BinAssignedToAnotherCollector_Returns404()
+        {
+            var binId = _factory.Full80BinId;
+            await AssignBinAsync(binId, _otherCollectorId);
+
+            using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var response = await client.GetAsync($"/api/v1/collector/bins/{binId}");
+
+            await AssertErrorAsync(response, HttpStatusCode.NotFound, "BIN_NOT_FOUND");
+        }
+
+        [Fact]
+        public async Task GetMyBinDetails_UnassignedBin_Returns404()
+        {
+            var binId = _factory.Full80BinId; // CollectorId is null in the seed
+
+            using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var response = await client.GetAsync($"/api/v1/collector/bins/{binId}");
+
+            await AssertErrorAsync(response, HttpStatusCode.NotFound, "BIN_NOT_FOUND");
+        }
+
+        [Fact]
+        public async Task GetMyBinDetails_NonExistentBin_Returns404()
+        {
+            using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var response = await client.GetAsync("/api/v1/collector/bins/999999");
+
+            await AssertErrorAsync(response, HttpStatusCode.NotFound, "BIN_NOT_FOUND");
+        }
+
+        [Fact]
+        public async Task GetMyBinDetails_CollectorIdQueryParameter_IsIgnored()
+        {
+            var binId = _factory.Full80BinId;
+            await AssignBinAsync(binId, _otherCollectorId);
+
+            // Passing the owner's id must not grant access: identity comes from the JWT only.
+            using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var response = await client.GetAsync($"/api/v1/collector/bins/{binId}?collectorId={_otherCollectorId}");
+
+            await AssertErrorAsync(response, HttpStatusCode.NotFound, "BIN_NOT_FOUND");
+        }
+
+        [Fact]
+        public async Task GetMyBinDetails_InvalidBinId_Returns400()
+        {
+            using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var response = await client.GetAsync("/api/v1/collector/bins/0");
+
+            await AssertErrorAsync(response, HttpStatusCode.BadRequest, "VALIDATION_ERROR");
+        }
+
+        [Fact]
+        public async Task GetMyBinDetails_NoToken_Returns401()
+        {
+            using var client = _factory.CreateClient();
+            var response = await client.GetAsync($"/api/v1/collector/bins/{_factory.Full80BinId}");
+
+            await AssertErrorAsync(response, HttpStatusCode.Unauthorized, "UNAUTHORIZED");
+        }
+
+        [Theory]
+        [InlineData("USER_CITIZEN")]
+        [InlineData("SYS_ADMIN")]
+        public async Task GetMyBinDetails_NonCollectorRole_Returns403(string role)
+        {
+            var binId = _factory.Full80BinId;
+            await AssignBinAsync(binId, _factory.CollectorId);
+
+            // Even a token whose user id matches the assigned collector is rejected without the role.
+            using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, role);
+            var response = await client.GetAsync($"/api/v1/collector/bins/{binId}");
+
+            await AssertErrorAsync(response, HttpStatusCode.Forbidden, "FORBIDDEN");
+        }
+
+        // ---------------------------------------------------------------
         // Helpers
         // ---------------------------------------------------------------
+
+        private Task SetBinLocationAsync(int binId, decimal? latitude, decimal? longitude)
+        {
+            return _factory.ExecuteDbAsync(async db =>
+            {
+                var bin = await db.SmartBins.SingleAsync(b => b.BinId == binId);
+                bin.Latitude = latitude;
+                bin.Longitude = longitude;
+                await db.SaveChangesAsync();
+            });
+        }
 
         private Task SetBinStateAsync(int binId, decimal fillLevel, string status)
         {

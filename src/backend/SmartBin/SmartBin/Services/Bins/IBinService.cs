@@ -18,6 +18,7 @@ namespace SmartBin.Services.Bins
         Task<AssignBinResponseDto> AssignCollectorAsync(int binId, AssignBinRequestDto request, int actorAdminId, CancellationToken cancellationToken = default);
         Task<ServiceBinResponseDto> ServiceBinAsync(int binId, int collectorId, CancellationToken cancellationToken = default);
         Task<List<CollectorBinDto>> GetCollectorBinsAsync(int collectorId, CancellationToken cancellationToken = default);
+        Task<CollectorBinDetailsDto> GetCollectorBinDetailsAsync(int binId, int collectorId, CancellationToken cancellationToken = default);
     }
 
     public interface IIngestionService

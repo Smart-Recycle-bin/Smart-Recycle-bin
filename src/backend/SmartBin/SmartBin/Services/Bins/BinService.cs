@@ -630,6 +630,38 @@ namespace SmartBin.Services.Bins
             }).ToList();
         }
 
+        public async Task<CollectorBinDetailsDto> GetCollectorBinDetailsAsync(
+            int binId,
+            int collectorId,
+            CancellationToken cancellationToken = default)
+        {
+            if (binId <= 0)
+            {
+                throw new ApiException(400, "VALIDATION_ERROR", "binId must be a positive integer.",
+                    new[] { new { field = "binId", message = "binId must be a positive integer." } });
+            }
+
+            // Ownership filter is applied in SQL (WHERE BinId = @binId AND CollectorId = @collectorId).
+            // Missing bins and bins assigned to someone else both return the same 404, so a collector
+            // cannot probe which bin ids exist.
+            var bin = await _binRepository.GetAssignedToCollectorAsync(binId, collectorId, cancellationToken);
+            if (bin == null)
+            {
+                throw new ApiException(404, "BIN_NOT_FOUND", "Bin not found or not assigned to the authenticated collector.");
+            }
+
+            return new CollectorBinDetailsDto
+            {
+                BinId = bin.BinId,
+                Latitude = bin.Latitude,
+                Longitude = bin.Longitude,
+                Status = bin.Status,
+                FillLevel = bin.FillLevel,
+                PredictedFullAt = EstimatePredictedFullAt(bin.FillLevel),
+                OverflowAlert = IsOverflowAlert(bin.FillLevel, bin.Status)
+            };
+        }
+
         /// <summary>
         /// Overflow alert rule (collector endpoints): fill level at/above 95% OR stored status NEEDS_SERVICE_95.
         /// Status and fill level are checked independently because nothing guarantees they stay in sync

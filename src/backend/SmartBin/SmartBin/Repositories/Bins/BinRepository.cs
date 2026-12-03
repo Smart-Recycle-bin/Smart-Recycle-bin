@@ -82,6 +82,18 @@ namespace SmartBin.Repositories.Bins
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<Models.SmartBin?> GetAssignedToCollectorAsync(
+            int binId,
+            int collectorId,
+            CancellationToken cancellationToken = default)
+        {
+            // Existence and ownership are checked in one query, so a bin that exists but belongs
+            // to another collector is indistinguishable from a missing bin.
+            return await _context.SmartBins
+                .AsNoTracking()
+                .FirstOrDefaultAsync(b => b.BinId == binId && b.CollectorId == collectorId, cancellationToken);
+        }
+
         public async Task<(List<AdminBinDto> Items, int TotalItems)> GetAdminBinsPagedAsync(
             string? search,
             string? district,
