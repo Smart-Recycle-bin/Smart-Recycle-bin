@@ -68,6 +68,32 @@ namespace SmartBin.Repositories.Bins
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<List<Models.SmartBin>> GetByCollectorIdAsync(
+            int collectorId,
+            int maxItems,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.SmartBins
+                .AsNoTracking()
+                .Where(b => b.CollectorId == collectorId)
+                .OrderByDescending(b => b.FillLevel)
+                .ThenBy(b => b.BinId)
+                .Take(maxItems)
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<Models.SmartBin?> GetAssignedToCollectorAsync(
+            int binId,
+            int collectorId,
+            CancellationToken cancellationToken = default)
+        {
+            // Existence and ownership are checked in one query, so a bin that exists but belongs
+            // to another collector is indistinguishable from a missing bin.
+            return await _context.SmartBins
+                .AsNoTracking()
+                .FirstOrDefaultAsync(b => b.BinId == binId && b.CollectorId == collectorId, cancellationToken);
+        }
+
         public async Task<(List<AdminBinDto> Items, int TotalItems)> GetAdminBinsPagedAsync(
             string? search,
             string? district,
@@ -318,6 +344,11 @@ namespace SmartBin.Repositories.Bins
         public void Update(Models.SmartBin bin)
         {
             _context.SmartBins.Update(bin);
+        }
+
+        public async Task AddServiceRecordAsync(ServiceRecord record, CancellationToken cancellationToken = default)
+        {
+            await _context.ServiceRecords.AddAsync(record, cancellationToken);
         }
 
         public async Task AddDisposalItemAsync(DisposalItem item, CancellationToken cancellationToken = default)

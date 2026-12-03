@@ -18,6 +18,8 @@ namespace SmartBin.Services.Bins
         private readonly UserManager<ApplicationUser> _userManager;
 
         private const int MaxMapItems = 5000;
+        private const int MaxCollectorBins = 500;
+        private const decimal OverflowFillThreshold = 95m;
 
         private static readonly HashSet<string> AllowedAdminSortFields = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -561,6 +563,114 @@ namespace SmartBin.Services.Bins
                 AssignedCollectorId = collector.Id,
                 AssignedAt = assignedAt.ToString("O")
             };
+        }
+
+        public async Task<ServiceBinResponseDto> ServiceBinAsync(
+            int binId,
+            int collectorId,
+            CancellationToken cancellationToken = default)
+        {
+            if (binId <= 0)
+            {
+                throw new ApiException(400, "VALIDATION_ERROR", "binId must be a positive integer.",
+                    new[] { new { field = "binId", message = "binId must be a positive integer." } });
+            }
+
+            // Tracked load: the changes below are detected by the change tracker.
+            var bin = await _binRepository.GetByIdAsync(binId, cancellationToken);
+            if (bin == null)
+            {
+                throw new ApiException(404, "NOT_FOUND", "Bin not found.");
+            }
+
+            if (bin.CollectorId != collectorId)
+            {
+                throw new ApiException(403, "FORBIDDEN", "You are not the assigned collector for this bin.");
+            }
+
+            var servicedAt = DateTime.UtcNow;
+
+            await _binRepository.AddServiceRecordAsync(new ServiceRecord
+            {
+                BinId = bin.BinId,
+                CollectorId = collectorId,
+                ServicedAt = servicedAt,
+                PreviousFillLevel = bin.FillLevel
+            }, cancellationToken);
+
+            bin.FillLevel = 0;
+            bin.Status = SmartBinStatus.Available;
+
+            // One SaveChanges => bin update + service record insert commit atomically
+            // inside EF Core's implicit transaction.
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            return new ServiceBinResponseDto
+            {
+                BinId = bin.BinId,
+                Status = bin.Status,
+                FillLevel = bin.FillLevel,
+                ServicedAt = servicedAt
+            };
+        }
+
+        public async Task<List<CollectorBinDto>> GetCollectorBinsAsync(
+            int collectorId,
+            CancellationToken cancellationToken = default)
+        {
+            // Ownership filter is applied in SQL by the repository (WHERE CollectorId = @collectorId).
+            var bins = await _binRepository.GetByCollectorIdAsync(collectorId, MaxCollectorBins, cancellationToken);
+
+            return bins.Select(b => new CollectorBinDto
+            {
+                BinId = b.BinId,
+                Status = b.Status,
+                FillLevel = b.FillLevel,
+                OverflowAlert = IsOverflowAlert(b.FillLevel, b.Status)
+            }).ToList();
+        }
+
+        public async Task<CollectorBinDetailsDto> GetCollectorBinDetailsAsync(
+            int binId,
+            int collectorId,
+            CancellationToken cancellationToken = default)
+        {
+            if (binId <= 0)
+            {
+                throw new ApiException(400, "VALIDATION_ERROR", "binId must be a positive integer.",
+                    new[] { new { field = "binId", message = "binId must be a positive integer." } });
+            }
+
+            // Ownership filter is applied in SQL (WHERE BinId = @binId AND CollectorId = @collectorId).
+            // Missing bins and bins assigned to someone else both return the same 404, so a collector
+            // cannot probe which bin ids exist.
+            var bin = await _binRepository.GetAssignedToCollectorAsync(binId, collectorId, cancellationToken);
+            if (bin == null)
+            {
+                throw new ApiException(404, "BIN_NOT_FOUND", "Bin not found or not assigned to the authenticated collector.");
+            }
+
+            return new CollectorBinDetailsDto
+            {
+                BinId = bin.BinId,
+                Latitude = bin.Latitude,
+                Longitude = bin.Longitude,
+                Status = bin.Status,
+                FillLevel = bin.FillLevel,
+                PredictedFullAt = EstimatePredictedFullAt(bin.FillLevel),
+                OverflowAlert = IsOverflowAlert(bin.FillLevel, bin.Status)
+            };
+        }
+
+        /// <summary>
+        /// Overflow alert rule (collector endpoints): fill level at/above 95% OR stored status NEEDS_SERVICE_95.
+        /// Status and fill level are checked independently because nothing guarantees they stay in sync
+        /// (e.g. an OFFLINE bin can still be 96% full).
+        /// </summary>
+        private static bool IsOverflowAlert(decimal fillLevel, string status)
+        {
+            return fillLevel >= OverflowFillThreshold ||
+                   string.Equals(status, SmartBinStatus.NeedsService95, StringComparison.OrdinalIgnoreCase);
         }
 
         private static double CalculateHaversineDistance(double lat1, double lon1, double lat2, double lon2)

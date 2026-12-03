@@ -9,6 +9,8 @@ namespace SmartBin.Repositories.Bins
         Task<Models.SmartBin?> GetByIdentifierAsync(string identifier, CancellationToken cancellationToken = default);
         Task<Models.SmartBin?> GetByIdWithCollectorAsync(int binId, CancellationToken cancellationToken = default);
         Task<List<Models.SmartBin>> GetAllForSpatialQueryAsync(CancellationToken cancellationToken = default);
+        Task<List<Models.SmartBin>> GetByCollectorIdAsync(int collectorId, int maxItems, CancellationToken cancellationToken = default);
+        Task<Models.SmartBin?> GetAssignedToCollectorAsync(int binId, int collectorId, CancellationToken cancellationToken = default);
         Task<(List<AdminBinDto> Items, int TotalItems)> GetAdminBinsPagedAsync(
             string? search,
             string? district,
@@ -31,6 +33,7 @@ namespace SmartBin.Repositories.Bins
         Task<bool> ExistsSerialNumberOrQrAsync(string serialNumber, string qrCode, int? excludeBinId = null, CancellationToken cancellationToken = default);
         Task AddAsync(Models.SmartBin bin, CancellationToken cancellationToken = default);
         void Update(Models.SmartBin bin);
+        Task AddServiceRecordAsync(ServiceRecord record, CancellationToken cancellationToken = default);
         Task AddDisposalItemAsync(DisposalItem item, CancellationToken cancellationToken = default);
         Task<WasteType?> GetWasteTypeByNameAsync(string name, CancellationToken cancellationToken = default);
         Task<WasteType?> GetDefaultWasteTypeAsync(CancellationToken cancellationToken = default);

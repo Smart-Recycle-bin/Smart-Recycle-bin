@@ -16,6 +16,9 @@ namespace SmartBin.Services.Bins
         Task<RegisterBinResponseDto> RegisterBinAsync(RegisterBinRequestDto request, int actorAdminId, CancellationToken cancellationToken = default);
         Task<UpdateBinMetadataResponseDto> UpdateBinMetadataAsync(int binId, UpdateBinMetadataRequestDto request, int actorAdminId, CancellationToken cancellationToken = default);
         Task<AssignBinResponseDto> AssignCollectorAsync(int binId, AssignBinRequestDto request, int actorAdminId, CancellationToken cancellationToken = default);
+        Task<ServiceBinResponseDto> ServiceBinAsync(int binId, int collectorId, CancellationToken cancellationToken = default);
+        Task<List<CollectorBinDto>> GetCollectorBinsAsync(int collectorId, CancellationToken cancellationToken = default);
+        Task<CollectorBinDetailsDto> GetCollectorBinDetailsAsync(int binId, int collectorId, CancellationToken cancellationToken = default);
     }
 
     public interface IIngestionService
