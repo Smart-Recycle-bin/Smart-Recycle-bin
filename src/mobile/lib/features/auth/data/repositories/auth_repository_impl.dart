@@ -1,3 +1,4 @@
+import '../../../../core/notifications/fcm_service.dart';
 import '../../../../core/storage/token_storage.dart';
 import '../../../../core/utils/result.dart';
 import '../../domain/entities/user_entity.dart';
@@ -8,10 +9,12 @@ import '../models/user_model.dart';
 class AuthRepositoryImpl implements AuthRepository {
   final AuthRemoteDataSource remoteDataSource;
   final TokenStorage tokenStorage;
+  final FcmService? fcmService;
 
   AuthRepositoryImpl({
     required this.remoteDataSource,
     required this.tokenStorage,
+    this.fcmService,
   });
 
   @override
@@ -33,6 +36,8 @@ class AuthRepositoryImpl implements AuthRepository {
 
       final user = UserModel.fromJson(userData);
       await tokenStorage.saveUserData(user.toJson());
+
+      await fcmService?.registerCurrentDeviceToken();
 
       return Result.success(user);
     } catch (e) {
@@ -97,6 +102,7 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<Result<void>> logout() async {
     try {
+      await fcmService?.unregisterCurrentDeviceToken();
       await remoteDataSource.logout();
       await tokenStorage.clear();
       return const Result.success(null);
