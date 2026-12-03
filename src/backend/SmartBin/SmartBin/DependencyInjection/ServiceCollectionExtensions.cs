@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -22,10 +21,12 @@ using SmartBin.Services.Audit;
 using SmartBin.Services.Auth;
 using SmartBin.Services.Bins;
 using SmartBin.Services.Inspections;
+using SmartBin.Services.Notifications;
 using SmartBin.Services.Profile;
 using SmartBin.Services.Sessions;
 using SmartBin.Services.Surveys;
 using SmartBin.Services.Wallets;
+using System.Text;
 
 namespace SmartBin.DependencyInjection
 {
@@ -108,6 +109,7 @@ namespace SmartBin.DependencyInjection
             services.AddScoped<IBinRepository, BinRepository>();
             services.AddScoped<ISessionRepository, SessionRepository>();
             services.AddScoped<ISurveyRepository, SurveyRepository>();
+            services.AddScoped<IDeviceTokenRepository, DeviceTokenRepository>();
 
             return services;
         }
@@ -151,6 +153,10 @@ namespace SmartBin.DependencyInjection
             services.AddScoped<IWalletService, WalletService>();
             services.AddHostedService<SessionTimeoutBackgroundService>();
 
+            services.AddScoped<INotificationService, NotificationService>();
+
+            services.AddScoped<IDeviceTokenService, DeviceTokenService>();
+            services.AddScoped<IFirebasePushService, FirebasePushService>();
             return services;
         }
 

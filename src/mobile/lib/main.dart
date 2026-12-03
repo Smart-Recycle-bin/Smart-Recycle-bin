@@ -5,6 +5,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 // Core
 import 'core/config/app_config.dart';
 import 'core/network/api_client.dart';
+import 'core/notifications/device_token_remote_data_source.dart';
+import 'core/notifications/fcm_service.dart';
 import 'core/storage/token_storage.dart';
 import 'core/theme/app_theme.dart';
 
@@ -48,8 +50,54 @@ import 'features/profile/presentation/viewmodels/profile_viewmodel.dart';
 // Shell
 import 'features/shell/presentation/views/main_shell_view.dart';
 
+//firebase
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+
+import 'firebase_options.dart';
+
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(
+    RemoteMessage message) async {
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  debugPrint('Background message received: ${message.messageId}');
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Initialize Firebase
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
+
+  // Register background message handler
+  FirebaseMessaging.onBackgroundMessage(
+    firebaseMessagingBackgroundHandler,
+  );
+
+  // Request notification permission
+  final messaging = FirebaseMessaging.instance;
+
+  final settings = await messaging.requestPermission(
+    alert: true,
+    badge: true,
+    sound: true,
+  );
+
+  debugPrint(
+    'Notification permission: ${settings.authorizationStatus}',
+  );
+
+  // Get FCM Token
+  final fcmToken = await messaging.getToken();
+
+  debugPrint(
+    'FCM Token obtained: ${fcmToken != null}',
+  );
 
   final sharedPrefs = await SharedPreferences.getInstance();
   final tokenStorage = TokenStorage(sharedPrefs);
@@ -58,10 +106,17 @@ void main() async {
     baseUrl: AppConfig.apiBaseUrl,
   );
 
+  final fcmService = FcmService(
+    remoteDataSource: DeviceTokenRemoteDataSourceImpl(apiClient: apiClient),
+    tokenStorage: tokenStorage,
+  );
+  await fcmService.init();
+
   // Repositories
   final authRepository = AuthRepositoryImpl(
     remoteDataSource: AuthRemoteDataSourceImpl(apiClient: apiClient),
     tokenStorage: tokenStorage,
+    fcmService: fcmService,
   );
 
   final binsRepository = BinsRepositoryImpl(
