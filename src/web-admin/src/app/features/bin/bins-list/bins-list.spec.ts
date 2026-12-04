@@ -187,6 +187,8 @@ describe('BinsList Component', () => {
     component.openRegisterDrawer();
     component.registerForm.setValue({
       deviceSerial: 'SN-77788',
+      name: 'Heliopolis Hub',
+      area: 'Korba',
       district: 'Heliopolis',
       latitude: 30.08,
       longitude: 31.32,
@@ -214,6 +216,8 @@ describe('BinsList Component', () => {
     component.openRegisterDrawer();
     component.registerForm.setValue({
       deviceSerial: 'SN-DUPLICATE',
+      name: 'Dokki Duplicate',
+      area: '',
       district: 'Dokki',
       latitude: 30.04,
       longitude: 31.21,
@@ -233,6 +237,8 @@ describe('BinsList Component', () => {
     component.openRegisterDrawer();
     component.registerForm.setValue({
       deviceSerial: '   ',
+      name: 'Valid Bin Name',
+      area: '',
       district: '',
       latitude: 999,
       longitude: -500,
@@ -244,7 +250,7 @@ describe('BinsList Component', () => {
     expect(component.registerForm.controls.district.errors).toHaveProperty('trimmedRequired');
     expect(component.registerForm.controls.latitude.errors).toEqual({ latitude: true });
     expect(component.registerForm.controls.longitude.errors).toEqual({ longitude: true });
-    expect(component.registerForm.controls.capacityThresholdKg.errors).toEqual({ positiveInt: true });
+    expect(component.registerForm.controls.capacityThresholdKg.errors).toHaveProperty('min');
 
     component.submitRegisterBin();
     expect(binsServiceSpy.registerBin).not.toHaveBeenCalled();
@@ -254,6 +260,8 @@ describe('BinsList Component', () => {
     component.openRegisterDrawer();
     component.registerForm.setValue({
       deviceSerial: '  SN-SPACED-123  ',
+      name: '  Maadi Hub  ',
+      area: '  Degla  ',
       district: '  Maadi  ',
       latitude: 29.96,
       longitude: 31.25,
@@ -264,6 +272,8 @@ describe('BinsList Component', () => {
 
     expect(binsServiceSpy.registerBin).toHaveBeenCalledWith({
       deviceSerial: 'SN-SPACED-123',
+      name: 'Maadi Hub',
+      area: 'Degla',
       district: 'Maadi',
       latitude: 29.96,
       longitude: 31.25,
@@ -286,6 +296,8 @@ describe('BinsList Component', () => {
     component.openRegisterDrawer();
     component.registerForm.setValue({
       deviceSerial: 'SN-BOUNDARY',
+      name: 'Giza Boundary Bin',
+      area: '',
       district: 'Giza',
       latitude: 35.0,
       longitude: 31.0,

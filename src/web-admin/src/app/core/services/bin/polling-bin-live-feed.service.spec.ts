@@ -15,7 +15,7 @@ describe('PollingBinLiveFeed', () => {
   const mockResponse: BinMapResponse = {
     items: [
       {
-        binId: 'B-01',
+        binId: 1,
         name: 'Bin 1',
         area: 'Dokki',
         district: 'Giza',

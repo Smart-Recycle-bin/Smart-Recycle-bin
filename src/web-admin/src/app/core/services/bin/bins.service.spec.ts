@@ -48,17 +48,17 @@ describe('BinsService', () => {
     const req = httpMock.expectOne(`${apiBaseUrl}/admin/bins`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(payload);
-    req.flush({ success: true, data: { binId: 'bin_100', deviceSerial: 'SN-1002', fillLevel: 0, status: 'AVAILABLE' } });
+    req.flush({ success: true, data: { binId: 100, deviceSerial: 'SN-1002', fillLevel: 0, status: 'AVAILABLE' } });
   });
 
   it('should assign a collector to a bin', () => {
-    const payload = { collectorId: 'C-002' };
-    service.assignCollector('BIN-0007', payload).subscribe();
+    const payload = { collectorId: 2 };
+    service.assignCollector(7, payload).subscribe();
 
-    const req = httpMock.expectOne(`${apiBaseUrl}/admin/bins/BIN-0007/assignment`);
+    const req = httpMock.expectOne(`${apiBaseUrl}/admin/bins/7/assignment`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(payload);
-    req.flush({ success: true, data: { binId: 'BIN-0007', assignedCollectorId: 'C-002' } });
+    req.flush({ success: true, data: { binId: 7, assignedCollectorId: 2 } });
   });
 
   it('should query live map bins with bounding box and region filters', () => {

@@ -53,7 +53,7 @@ describe('App Routes', () => {
       expiresAt: new Date(Date.now() + 3600000).toISOString(),
       refreshToken: 'valid_refresh_token',
       user: {
-        userId: 'ADM-001',
+        userId: 1,
         displayName: 'Sarah Connor',
         role: UserRole.Admin,
       },

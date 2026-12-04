@@ -5,7 +5,7 @@ import { BinStatus } from '@models/bin/bin-status.enum';
 
 describe('diffBins', () => {
   const sampleBin1: BinMapItem = {
-    binId: 'B-001',
+    binId: 1,
     name: 'Tahrir Square',
     area: 'Downtown',
     district: 'Cairo',
@@ -20,7 +20,7 @@ describe('diffBins', () => {
   };
 
   const sampleBin2: BinMapItem = {
-    binId: 'B-002',
+    binId: 2,
     name: 'Zamalek Club',
     area: 'Zamalek',
     district: 'Cairo',
@@ -66,7 +66,7 @@ describe('diffBins', () => {
     expect(result.added).toEqual([]);
     expect(result.removed).toEqual([]);
     expect(result.changed.length).toBe(1);
-    expect(result.changed[0].item.binId).toBe('B-001');
+    expect(result.changed[0].item.binId).toBe(1);
     expect(result.changed[0].changes).toContain('status');
     expect(result.changed[0].changes).toContain('fillLevel');
   });
@@ -88,7 +88,7 @@ describe('diffBins', () => {
 
   it('handles simultaneous additions, removals, and modifications', () => {
     const bin3: BinMapItem = {
-      binId: 'B-003',
+      binId: 3,
       name: 'Maadi Corniche',
       area: 'Maadi',
       district: 'Cairo',
@@ -108,10 +108,10 @@ describe('diffBins', () => {
     const next = [modifiedBin1, bin3]; // sampleBin2 removed, bin3 added, sampleBin1 changed
 
     const result = diffBins(prev, next);
-    expect(result.added.map((b) => b.binId)).toEqual(['B-003']);
-    expect(result.removed.map((b) => b.binId)).toEqual(['B-002']);
+    expect(result.added.map((b) => b.binId)).toEqual([3]);
+    expect(result.removed.map((b) => b.binId)).toEqual([2]);
     expect(result.changed.length).toBe(1);
-    expect(result.changed[0].item.binId).toBe('B-001');
+    expect(result.changed[0].item.binId).toBe(1);
     expect(result.changed[0].changes).toEqual(['fillLevel']);
   });
 });

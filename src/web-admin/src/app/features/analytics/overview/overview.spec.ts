@@ -117,13 +117,13 @@ describe('Overview Component', () => {
     // Urgent bins list
     const urgentBinRows = el.querySelectorAll('.attention-subcol:first-child .attention-item-row');
     expect(urgentBinRows.length).toBe(MOCK_OVERVIEW_7D.urgentBins.length);
-    expect(urgentBinRows[0].textContent).toContain('BIN-0007');
+    expect(urgentBinRows[0].textContent).toContain('7');
     expect(urgentBinRows[0].textContent).toContain('Tahrir Square North');
 
     // Urgent reviews list
     const urgentReviewRows = el.querySelectorAll('.attention-subcol:last-child .attention-item-row');
     expect(urgentReviewRows.length).toBe(MOCK_OVERVIEW_7D.urgentReviews.length);
-    expect(urgentReviewRows[0].textContent).toContain('AIR-2048');
+    expect(urgentReviewRows[0].textContent).toContain('2048');
     expect(urgentReviewRows[0].textContent).toContain('Plastic (PET)');
   });
 

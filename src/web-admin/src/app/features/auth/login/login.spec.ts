@@ -25,7 +25,7 @@ describe('Login Component', () => {
     expiresIn: 900,
     refreshToken: 'refresh-tok',
     user: {
-      userId: 'ADM-01',
+      userId: 1,
       displayName: 'Admin User',
       role: UserRole.Admin,
     },

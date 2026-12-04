@@ -12,7 +12,7 @@ describe('TokenStorageService', () => {
     expiresAt: new Date(Date.now() + 3600000).toISOString(),
     refreshToken: 'test_refresh_token',
     user: {
-      userId: 'ADM-001',
+      userId: 1,
       displayName: 'Laila Hamdy',
       role: UserRole.Admin,
     },

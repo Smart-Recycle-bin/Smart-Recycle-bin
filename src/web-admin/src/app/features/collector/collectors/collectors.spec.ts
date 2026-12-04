@@ -49,7 +49,7 @@ describe('Collectors Component', () => {
 
   const sampleAssignedBins: CollectorAssignedBin[] = [
     {
-      binId: 'BIN-1001',
+      binId: 1001,
       name: 'Tahrir Square Central',
       area: 'Tahrir Square',
       district: 'Cairo',
@@ -74,7 +74,7 @@ describe('Collectors Component', () => {
       ),
       createCollector: vi.fn().mockReturnValue(
         of({
-          userId: 'col_new',
+          userId: 99,
           displayName: 'New Collector',
           email: 'new@ecobin.eg',
           role: 'OPS_COLLECTOR',
@@ -87,7 +87,15 @@ describe('Collectors Component', () => {
           name: 'Updated Name',
         })
       ),
-      getAssignedBins: vi.fn().mockReturnValue(of(sampleAssignedBins)),
+      getAssignedBins: vi.fn().mockReturnValue(
+        of({
+          items: sampleAssignedBins,
+          page: 1,
+          pageSize: 10,
+          totalItems: sampleAssignedBins.length,
+          totalPages: 1,
+        })
+      ),
       deactivateCollector: vi.fn().mockReturnValue(
         of({
           collectorId: activeCollector.collectorId,
@@ -109,7 +117,7 @@ describe('Collectors Component', () => {
       ),
       assignCollector: vi.fn().mockReturnValue(
         of({
-          binId: 'BIN-1001',
+          binId: 1001,
           collectorId: activeCollector.collectorId,
           assignedAt: new Date().toISOString(),
         })
@@ -371,7 +379,10 @@ describe('Collectors Component', () => {
 
     expect(component.isAssignedBinsDrawerOpen()).toBe(true);
     expect(component.selectedCollector()).toEqual(activeCollector);
-    expect(collectorsServiceSpy.getAssignedBins).toHaveBeenCalledWith(activeCollector.collectorId);
+    expect(collectorsServiceSpy.getAssignedBins).toHaveBeenCalledWith(
+      activeCollector.collectorId,
+      { page: 1, pageSize: 10 }
+    );
     expect(component.assignedBins()).toEqual(sampleAssignedBins);
     expect(component.isLoadingAssignedBins()).toBe(false);
 
@@ -384,8 +395,8 @@ describe('Collectors Component', () => {
     binsServiceSpy.getBins.mockReturnValue(
       of({
         items: [
-          { binId: 'BIN-1001', name: 'Bin 1', collectorId: activeCollector.collectorId, district: 'Cairo', fillLevel: 50 },
-          { binId: 'BIN-1002', name: 'Bin 2', collectorId: 'other-col', district: 'Giza', fillLevel: 30 },
+          { binId: 1001, name: 'Bin 1', collectorId: activeCollector.collectorId, district: 'Cairo', fillLevel: 50 },
+          { binId: 1002, name: 'Bin 2', collectorId: 999, district: 'Giza', fillLevel: 30 },
         ],
         page: 1,
         pageSize: 20,
@@ -406,19 +417,19 @@ describe('Collectors Component', () => {
     });
 
     expect(binsServiceSpy.getBins).toHaveBeenCalledWith({ search: 'term', pageSize: 50 });
-    // BIN-1001 had collectorId == activeCollector.collectorId, so it must be excluded!
+    // Bin 1001 had collectorId == activeCollector.collectorId, so it must be excluded!
     expect(resultOptions.length).toBe(1);
-    expect(resultOptions[0].value).toBe('BIN-1002');
+    expect(resultOptions[0].value).toBe(1002);
   });
 
   it('submits assign bin and reloads pagedList', () => {
     const reloadSpy = vi.spyOn(component.pagedList, 'reload');
 
     component.handleTableAction({ action: 'assign', row: activeCollector });
-    component.assignBinForm.controls.binId.setValue('BIN-1002');
+    component.assignBinForm.controls.binId.setValue(1002);
     component.submitAssign();
 
-    expect(binsServiceSpy.assignCollector).toHaveBeenCalledWith('BIN-1002', {
+    expect(binsServiceSpy.assignCollector).toHaveBeenCalledWith(1002, {
       collectorId: activeCollector.collectorId,
     });
     expect(toastServiceSpy.success).toHaveBeenCalled();

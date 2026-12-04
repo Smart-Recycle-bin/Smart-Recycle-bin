@@ -44,7 +44,7 @@ describe('CurrentUserService', () => {
       expiresAt: new Date(Date.now() + 3600000).toISOString(),
       refreshToken: 'valid_ref',
       user: {
-        userId: 'ADM-042',
+        userId: 42,
         displayName: 'Tarek Zaki',
         role: UserRole.Admin,
       },
@@ -53,7 +53,7 @@ describe('CurrentUserService', () => {
 
     const u = service.user();
     expect(u).not.toBeNull();
-    expect(u?.id).toBe('ADM-042');
+    expect(u?.id).toBe('42');
     expect(u?.name).toBe('Tarek Zaki');
     expect(u?.role).toBe(UserRole.Admin);
     expect(u?.initials).toBe('TZ');

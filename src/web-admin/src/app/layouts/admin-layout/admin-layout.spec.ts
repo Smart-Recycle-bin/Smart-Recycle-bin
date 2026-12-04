@@ -35,9 +35,9 @@ describe('AdminLayout', () => {
   let router: Router;
 
   const mockNotificationItems: NotificationItem[] = [
-    { id: 'notif-1', title: 'Bin Overfilled', message: 'Bin #001 is full', time: '5m ago', unread: true },
-    { id: 'notif-2', title: 'Telemetry Offline', message: 'Bin #002 disconnected', time: '15m ago', unread: true },
-    { id: 'notif-3', title: 'Maintenance Done', message: 'Bin #003 serviced', time: '1h ago', unread: false },
+    { id: 1, title: 'Bin Overfilled', message: 'Bin #001 is full', time: '5m ago', unread: true },
+    { id: 2, title: 'Telemetry Offline', message: 'Bin #002 disconnected', time: '15m ago', unread: true },
+    { id: 3, title: 'Maintenance Done', message: 'Bin #003 serviced', time: '1h ago', unread: false },
   ];
 
   const mockNotificationsResponse: NotificationsResponse = {
@@ -53,7 +53,7 @@ describe('AdminLayout', () => {
 
     notificationsServiceSpy = {
       getNotifications: vi.fn().mockReturnValue(of(mockNotificationsResponse)),
-      markAsRead: vi.fn().mockImplementation((id: string) => of({ id, unread: false })),
+      markAsRead: vi.fn().mockImplementation((id: number) => of({ id, unread: false })),
       markAllAsRead: vi.fn().mockReturnValue(of({ unreadCount: 0 })),
     };
 
@@ -122,9 +122,9 @@ describe('AdminLayout', () => {
     expect(unreadItem.unread).toBe(true);
 
     component.handleNotificationItemClick(unreadItem);
-    expect(notificationsServiceSpy.markAsRead).toHaveBeenCalledWith('notif-1');
+    expect(notificationsServiceSpy.markAsRead).toHaveBeenCalledWith(1);
 
-    const updated = component.notifications().find((n) => n.id === 'notif-1');
+    const updated = component.notifications().find((n) => n.id === 1);
     expect(updated?.unread).toBe(false);
     expect(component.unreadNotifications()).toBe(1);
   });
@@ -183,7 +183,7 @@ describe('AdminLayout', () => {
       expiresAt: new Date(Date.now() + 10000).toISOString(),
       refreshToken: 'ref',
       user: {
-        userId: 'ADM-001',
+        userId: 1,
         displayName: 'Sarah Connor',
         role: 'SYS_ADMIN',
       },

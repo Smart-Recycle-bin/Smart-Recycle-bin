@@ -133,13 +133,13 @@ describe('Leaderboards', () => {
     // Verify first row contents
     const textContent = table?.textContent ?? '';
     expect(textContent).toContain('Nour El-Sayed');
-    expect(textContent).toContain('U-10021');
+    expect(textContent).toContain('10021');
     expect(textContent).toContain('738 pts');
     expect(textContent).toContain('19 kg');
 
     // Verify tenth row contents
     expect(textContent).toContain('Khaled Wahba');
-    expect(textContent).toContain('U-10147');
+    expect(textContent).toContain('10147');
   });
 
   it('should render all milestone badges in the right-side card', () => {

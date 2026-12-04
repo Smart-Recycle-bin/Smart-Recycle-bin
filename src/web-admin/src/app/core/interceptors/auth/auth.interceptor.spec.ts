@@ -46,7 +46,7 @@ describe('authInterceptor', () => {
       accessToken: 'valid_token_123',
       expiresAt: new Date(Date.now() + 3600000).toISOString(),
       refreshToken: 'valid_refresh',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     authService.restoreSession();
 
@@ -62,7 +62,7 @@ describe('authInterceptor', () => {
       accessToken: 'valid_token_123',
       expiresAt: new Date(Date.now() + 3600000).toISOString(),
       refreshToken: 'valid_refresh',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     authService.restoreSession();
 
@@ -87,7 +87,7 @@ describe('authInterceptor', () => {
       accessToken: 'valid_token_123',
       expiresAt: new Date(Date.now() + 3600000).toISOString(),
       refreshToken: 'valid_refresh',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     authService.restoreSession();
 
@@ -110,7 +110,7 @@ describe('authInterceptor', () => {
       accessToken: 'expired_token',
       expiresAt: new Date(Date.now() - 10000).toISOString(),
       refreshToken: 'valid_refresh',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     authService.restoreSession();
 
@@ -125,7 +125,7 @@ describe('authInterceptor', () => {
       accessToken: 'initial_token',
       expiresAt: new Date(Date.now() + 10000).toISOString(),
       refreshToken: 'initial_refresh',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     authService.restoreSession();
 
@@ -143,7 +143,7 @@ describe('authInterceptor', () => {
         accessToken: 'rotated_token',
         expiresAt: new Date(Date.now() + 3600000).toISOString(),
         refreshToken: 'rotated_refresh',
-        user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+        user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
       });
       authService.restoreSession();
       return of(undefined);
@@ -164,7 +164,7 @@ describe('authInterceptor', () => {
       accessToken: 'old_token',
       expiresAt: new Date(Date.now() + 10000).toISOString(),
       refreshToken: 'valid_refresh',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     authService.restoreSession();
 
@@ -212,7 +212,7 @@ describe('authInterceptor', () => {
       accessToken: 'old_token',
       expiresAt: new Date(Date.now() + 10000).toISOString(),
       refreshToken: 'bad_refresh',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     authService.restoreSession();
 
@@ -237,7 +237,7 @@ describe('authInterceptor', () => {
       accessToken: 'token_no_refresh',
       expiresAt: new Date(Date.now() + 10000).toISOString(),
       refreshToken: '',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     authService.restoreSession();
 
@@ -259,7 +259,7 @@ describe('authInterceptor', () => {
       accessToken: 'token_1',
       expiresAt: new Date(Date.now() + 10000).toISOString(),
       refreshToken: 'refresh_1',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     authService.restoreSession();
 
@@ -288,7 +288,7 @@ describe('authInterceptor', () => {
       accessToken: 'logout_token_123',
       expiresAt: new Date(Date.now() + 10000).toISOString(),
       refreshToken: 'valid_refresh',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     authService.restoreSession();
 

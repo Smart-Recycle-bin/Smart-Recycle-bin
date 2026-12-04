@@ -24,7 +24,7 @@ describe('bin-map-sanitizer', () => {
   it('parses valid bin items accurately', () => {
     const raw = [
       {
-        binId: 'BIN-001',
+        binId: 1,
         name: 'Tahrir Square East',
         area: 'Downtown',
         district: 'Cairo',
@@ -45,42 +45,45 @@ describe('bin-map-sanitizer', () => {
     expect(result.items[0]).toEqual(raw[0]);
   });
 
-  it('drops items with missing or empty binId', () => {
+  it('drops items with missing or invalid non-positive integer binId', () => {
     const raw = [
       { binId: '', latitude: 30.0, longitude: 31.0, status: 'AVAILABLE' },
       { binId: '   ', latitude: 30.0, longitude: 31.0, status: 'AVAILABLE' },
+      { binId: 0, latitude: 30.0, longitude: 31.0, status: 'AVAILABLE' },
+      { binId: -5, latitude: 30.0, longitude: 31.0, status: 'AVAILABLE' },
+      { binId: 1.5, latitude: 30.0, longitude: 31.0, status: 'AVAILABLE' },
       { latitude: 30.0, longitude: 31.0, status: 'AVAILABLE' },
-      { binId: 'VALID-1', latitude: 30.0, longitude: 31.0, status: 'AVAILABLE' },
-    ];
-
-    const result = sanitizeMapBins(raw);
-    expect(result.dropped).toBe(3);
-    expect(result.items.length).toBe(1);
-    expect(result.items[0].binId).toBe('VALID-1');
-  });
-
-  it('drops items with non-finite or out-of-range coordinates', () => {
-    const raw = [
-      { binId: 'B1', latitude: 91.0, longitude: 31.0 }, // lat > 90
-      { binId: 'B2', latitude: -91.0, longitude: 31.0 }, // lat < -90
-      { binId: 'B3', latitude: 30.0, longitude: 181.0 }, // lng > 180
-      { binId: 'B4', latitude: 30.0, longitude: -185.0 }, // lng < -180
-      { binId: 'B5', latitude: NaN, longitude: 31.0 },
-      { binId: 'B6', latitude: 30.0, longitude: Infinity },
-      { binId: 'B7', latitude: 30.0444, longitude: 31.2357 }, // Valid
+      { binId: 101, latitude: 30.0, longitude: 31.0, status: 'AVAILABLE' },
     ];
 
     const result = sanitizeMapBins(raw);
     expect(result.dropped).toBe(6);
     expect(result.items.length).toBe(1);
-    expect(result.items[0].binId).toBe('B7');
+    expect(result.items[0].binId).toBe(101);
+  });
+
+  it('drops items with non-finite or out-of-range coordinates', () => {
+    const raw = [
+      { binId: 1, latitude: 91.0, longitude: 31.0 }, // lat > 90
+      { binId: 2, latitude: -91.0, longitude: 31.0 }, // lat < -90
+      { binId: 3, latitude: 30.0, longitude: 181.0 }, // lng > 180
+      { binId: 4, latitude: 30.0, longitude: -185.0 }, // lng < -180
+      { binId: 5, latitude: NaN, longitude: 31.0 },
+      { binId: 6, latitude: 30.0, longitude: Infinity },
+      { binId: 7, latitude: 30.0444, longitude: 31.2357 }, // Valid
+    ];
+
+    const result = sanitizeMapBins(raw);
+    expect(result.dropped).toBe(6);
+    expect(result.items.length).toBe(1);
+    expect(result.items[0].binId).toBe(7);
   });
 
   it('deduplicates items by binId, dropping subsequent duplicates', () => {
     const raw = [
-      { binId: 'DUP-1', name: 'First occurrence', latitude: 30.0, longitude: 31.0 },
-      { binId: 'DUP-1', name: 'Second occurrence', latitude: 30.0, longitude: 31.0 },
-      { binId: 'DUP-2', name: 'Unique', latitude: 30.0, longitude: 31.0 },
+      { binId: 10, name: 'First occurrence', latitude: 30.0, longitude: 31.0 },
+      { binId: 10, name: 'Second occurrence', latitude: 30.0, longitude: 31.0 },
+      { binId: 20, name: 'Unique', latitude: 30.0, longitude: 31.0 },
     ];
 
     const result = sanitizeMapBins(raw);
@@ -91,7 +94,7 @@ describe('bin-map-sanitizer', () => {
 
   it('maps unknown status to offline and emits a console warning', () => {
     const raw = [
-      { binId: 'B1', latitude: 30.0, longitude: 31.0, status: 'BROKEN_UNKNOWN_STATUS' },
+      { binId: 1, latitude: 30.0, longitude: 31.0, status: 'BROKEN_UNKNOWN_STATUS' },
     ];
 
     const result = sanitizeMapBins(raw);
@@ -103,9 +106,9 @@ describe('bin-map-sanitizer', () => {
 
   it('clamps fillLevel between 0 and 100', () => {
     const raw = [
-      { binId: 'B1', latitude: 30.0, longitude: 31.0, fillLevel: -25 },
-      { binId: 'B2', latitude: 30.0, longitude: 31.0, fillLevel: 145 },
-      { binId: 'B3', latitude: 30.0, longitude: 31.0, fillLevel: 'invalid' },
+      { binId: 1, latitude: 30.0, longitude: 31.0, fillLevel: -25 },
+      { binId: 2, latitude: 30.0, longitude: 31.0, fillLevel: 145 },
+      { binId: 3, latitude: 30.0, longitude: 31.0, fillLevel: 'invalid' },
     ];
 
     const result = sanitizeMapBins(raw);
@@ -119,8 +122,8 @@ describe('bin-map-sanitizer', () => {
     const longName = 'A'.repeat(200);
 
     const raw = [
-      { binId: 'B1', latitude: 30.0, longitude: 31.0, name: maliciousName },
-      { binId: 'B2', latitude: 30.0, longitude: 31.0, name: longName },
+      { binId: 1, latitude: 30.0, longitude: 31.0, name: maliciousName },
+      { binId: 2, latitude: 30.0, longitude: 31.0, name: longName },
     ];
 
     const result = sanitizeMapBins(raw);

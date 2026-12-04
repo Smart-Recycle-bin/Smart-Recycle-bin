@@ -6,8 +6,8 @@ describe('NotificationsPanel', () => {
   let fixture: ComponentFixture<NotificationsPanel>;
 
   const sampleItems: NotificationItem[] = [
-    { id: '1', title: 'Bin full', message: 'BIN-0007 reached 97%', time: '2m ago', unread: true, type: 'danger' },
-    { id: '2', title: 'Sync complete', time: '1h ago', unread: false, type: 'success' },
+    { id: 1, title: 'Bin full', message: 'BIN-0007 reached 97%', time: '2m ago', unread: true, type: 'danger' },
+    { id: 2, title: 'Sync complete', time: '1h ago', unread: false, type: 'success' },
   ];
 
   beforeEach(async () => {
@@ -24,7 +24,7 @@ describe('NotificationsPanel', () => {
 
   it('should render items, emit click/markRead, and emit markAllRead', () => {
     const clicked: NotificationItem[] = [];
-    const readIds: string[] = [];
+    const readIds: number[] = [];
     let allRead = false;
 
     component.itemClicked.subscribe((i) => clicked.push(i));
@@ -37,7 +37,7 @@ describe('NotificationsPanel', () => {
 
     (rows[0] as HTMLButtonElement).click();
     expect(clicked.length).toBe(1);
-    expect(readIds).toEqual(['1']);
+    expect(readIds).toEqual([1]);
 
     (el.querySelector('.mark-all-btn') as HTMLButtonElement).click();
     expect(allRead).toBe(true);

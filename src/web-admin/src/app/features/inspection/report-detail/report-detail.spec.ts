@@ -32,10 +32,10 @@ describe('ReportDetail Component', () => {
     error: ReturnType<typeof vi.fn>;
   };
 
-  const samplePendingDetail = MOCK_INSPECTION_DETAILS['AIR-2048'];
+  const samplePendingDetail = MOCK_INSPECTION_DETAILS[2048];
   const sampleReviewedDetail = {
     ...samplePendingDetail,
-    reportId: 'AIR-2045',
+    reportId: 2045,
     airId: 'AIR-2045',
     status: InspectionReportStatus.Reviewed,
   };
@@ -88,7 +88,7 @@ describe('ReportDetail Component', () => {
           useValue: {
             snapshot: {
               paramMap: {
-                get: (key: string) => (key === 'reportId' ? 'AIR-2048' : null),
+                get: (key: string) => (key === 'reportId' ? '2048' : null),
               },
             },
           },
@@ -107,7 +107,7 @@ describe('ReportDetail Component', () => {
 
   it('should initialize and load report detail and waste types on mount', () => {
     expect(component).toBeTruthy();
-    expect(inspectionReportsServiceSpy.getReportDetail).toHaveBeenCalledWith('AIR-2048');
+    expect(inspectionReportsServiceSpy.getReportDetail).toHaveBeenCalledWith(2048);
     expect(inspectionReportsServiceSpy.getWasteTypeOptions).toHaveBeenCalledTimes(1);
     expect(component.report()).toEqual(samplePendingDetail);
     expect(component.isPending()).toBe(true);
@@ -140,48 +140,55 @@ describe('ReportDetail Component', () => {
   it('should apply correct category, show toast, and refresh badge via reviewQueueState', () => {
     inspectionReportsServiceSpy.getReportDetail.mockClear();
 
-    component.selectedWasteType.set('Glass');
+    component.selectedWasteType.set(3);
     component.applyCorrectCategory();
 
-    expect(inspectionReportsServiceSpy.correctCategory).toHaveBeenCalledWith('AIR-2048', {
-      wasteTypeId: 'Glass',
+    expect(inspectionReportsServiceSpy.correctCategory).toHaveBeenCalledWith(2048, {
+      wasteTypeId: 3,
       adminJustification: 'Corrected category per user survey rejection review',
     });
     expect(toastServiceSpy.success).toHaveBeenCalled();
-    expect(inspectionReportsServiceSpy.getReportDetail).toHaveBeenCalledWith('AIR-2048');
+    expect(inspectionReportsServiceSpy.getReportDetail).toHaveBeenCalledWith(2048);
     expect(reviewQueueStateSpy.refresh).toHaveBeenCalled();
   });
 
   it('should apply dismiss action, show toast, and refresh badge', () => {
     component.applyDismiss();
 
-    expect(inspectionReportsServiceSpy.dismissReport).toHaveBeenCalledWith('AIR-2048');
+    expect(inspectionReportsServiceSpy.dismissReport).toHaveBeenCalledWith(2048, {
+      adminJustification: 'Classification matches the captured frame.',
+    });
     expect(toastServiceSpy.success).toHaveBeenCalled();
     expect(reviewQueueStateSpy.refresh).toHaveBeenCalled();
   });
 
   it('should apply send to retraining action, show toast, and refresh badge', () => {
-    component.selectedWasteType.set('Plastic (PET)');
+    component.report.set(sampleReviewedDetail);
     component.applyRetrain();
 
-    expect(inspectionReportsServiceSpy.sendToRetraining).toHaveBeenCalledWith(
-      'AIR-2048',
-      'Plastic (PET)'
-    );
+    expect(inspectionReportsServiceSpy.sendToRetraining).toHaveBeenCalledWith(2045);
     expect(toastServiceSpy.success).toHaveBeenCalled();
     expect(reviewQueueStateSpy.refresh).toHaveBeenCalled();
   });
 
-  it('should disable all actions when report is already reviewed', () => {
+  it('should disable classification/dismiss actions when reviewed and all actions when sent to retraining', () => {
     component.report.set(sampleReviewedDetail);
     expect(component.isPending()).toBe(false);
+    expect(component.canSendToRetraining()).toBe(true);
 
     component.applyCorrectCategory();
     component.applyDismiss();
-    component.applyRetrain();
 
     expect(inspectionReportsServiceSpy.correctCategory).not.toHaveBeenCalled();
     expect(inspectionReportsServiceSpy.dismissReport).not.toHaveBeenCalled();
+
+    component.report.set({
+      ...sampleReviewedDetail,
+      status: InspectionReportStatus.SentToRetraining,
+    });
+    expect(component.canSendToRetraining()).toBe(false);
+
+    component.applyRetrain();
     expect(inspectionReportsServiceSpy.sendToRetraining).not.toHaveBeenCalled();
   });
 

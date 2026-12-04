@@ -21,13 +21,13 @@ describe('LookupsService', () => {
   ];
 
   const mockCollectors: CollectorLookupItem[] = [
-    { collectorId: 'C-001', displayName: 'Mahmoud Fathy' },
-    { collectorId: 'C-002', displayName: 'Hossam El-Din' },
+    { collectorId: 1, displayName: 'Mahmoud Fathy' },
+    { collectorId: 2, displayName: 'Hossam El-Din' },
   ];
 
   const mockAdmins: AdminLookupItem[] = [
-    { adminId: 'ADM-001', displayName: 'Laila Hamdy' },
-    { adminId: 'ADM-002', displayName: 'Amr Shawky' },
+    { adminId: 1, displayName: 'Laila Hamdy' },
+    { adminId: 2, displayName: 'Amr Shawky' },
   ];
 
   beforeEach(() => {

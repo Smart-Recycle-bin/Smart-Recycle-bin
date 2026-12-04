@@ -202,7 +202,7 @@ describe('Ledger Component', () => {
     component.openAdjustmentDrawer();
     component.adjustmentType.set(LedgerEntryType.Credit);
     component.adjustmentForm.setValue({
-      userId: 'U-10021',
+      userId: 10021,
       amount: 150,
       reasonCode: 'PROMOTION_BONUS',
       reasonNote: 'Community event bonus',
@@ -216,7 +216,7 @@ describe('Ledger Component', () => {
 
     expect(ledgerServiceSpy.adjustPoints).toHaveBeenCalledWith(
       {
-        userId: 'U-10021',
+        userId: 10021,
         amount: 150,
         type: LedgerEntryType.Credit,
         reasonCode: 'PROMOTION_BONUS',
@@ -238,7 +238,7 @@ describe('Ledger Component', () => {
     component.openAdjustmentDrawer();
     component.handleAdjustmentTypeChange(LedgerEntryType.Debit);
     component.adjustmentForm.setValue({
-      userId: 'U-10021',
+      userId: 10021,
       amount: 75,
       reasonCode: 'ADMIN_CORRECTION',
       reasonNote: 'Clawback due to disputed survey',
@@ -251,8 +251,8 @@ describe('Ledger Component', () => {
 
     expect(ledgerServiceSpy.adjustPoints).toHaveBeenCalledWith(
       {
-        userId: 'U-10021',
-        amount: -75,
+        userId: 10021,
+        amount: 75,
         type: LedgerEntryType.Debit,
         reasonCode: 'ADMIN_CORRECTION',
         reasonNote: 'Clawback due to disputed survey',
@@ -276,7 +276,7 @@ describe('Ledger Component', () => {
     component.openAdjustmentDrawer();
     component.handleAdjustmentTypeChange(LedgerEntryType.Debit);
     component.adjustmentForm.setValue({
-      userId: 'U-10021',
+      userId: 10021,
       amount: 5000,
       reasonCode: 'ADMIN_CORRECTION',
       reasonNote: 'Excessive debit',

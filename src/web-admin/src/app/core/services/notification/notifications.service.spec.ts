@@ -34,10 +34,10 @@ describe('NotificationsService', () => {
       .expectOne(`${apiBaseUrl}/admin/notifications`)
       .flush({ success: true, data: { items: [], unreadCount: 0 } });
 
-    service.markAsRead('notif-01').subscribe();
+    service.markAsRead(1).subscribe();
     httpMock
-      .expectOne(`${apiBaseUrl}/admin/notifications/notif-01/read`)
-      .flush({ success: true, data: { id: 'notif-01', unread: false } });
+      .expectOne(`${apiBaseUrl}/admin/notifications/1/read`)
+      .flush({ success: true, data: { id: 1, unread: false } });
 
     service.markAllAsRead().subscribe();
     httpMock

@@ -37,7 +37,7 @@ describe('LedgerService', () => {
 
   it('should post manual points adjustment', () => {
     const payload = {
-      userId: 'U-10063',
+      userId: 10063,
       amount: 420,
       type: LedgerEntryType.Debit,
       reasonCode: 'DUPLICATE_SESSION',
@@ -48,6 +48,6 @@ describe('LedgerService', () => {
     const req = httpMock.expectOne(`${apiBaseUrl}/admin/ledger/adjustments`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(payload);
-    req.flush({ success: true, data: { transactionId: 'tx_01', userId: 'U-10063', pointsDelta: -420, balanceAfter: 580 } });
+    req.flush({ success: true, data: { transactionId: 'tx_01', userId: 10063, pointsDelta: -420, balanceAfter: 580 } });
   });
 });

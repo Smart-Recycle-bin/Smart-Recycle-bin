@@ -10,7 +10,7 @@ describe('AssignedBinsDrawer', () => {
   let fixture: ComponentFixture<AssignedBinsDrawer>;
 
   const mockCollector: CollectorListItem = {
-    collectorId: 'COL-001',
+    collectorId: 1,
     name: 'Mahmoud Fathy',
     initials: 'MF',
     district: 'Nasr City',
@@ -23,7 +23,7 @@ describe('AssignedBinsDrawer', () => {
 
   const mockBins: CollectorAssignedBin[] = [
     {
-      binId: 'BIN-101',
+      binId: 101,
       name: 'Abbas El-Akkad Smart Bin',
       area: 'Abbas El-Akkad',
       district: 'Nasr City',
@@ -32,7 +32,7 @@ describe('AssignedBinsDrawer', () => {
       lastServicedAt: new Date(Date.now() - 3600 * 1000).toISOString(), // 1h ago
     },
     {
-      binId: 'BIN-102',
+      binId: 102,
       name: 'Citystars Mall Bin',
       area: 'Makram Ebeid',
       district: 'Nasr City',
@@ -41,7 +41,7 @@ describe('AssignedBinsDrawer', () => {
       lastServicedAt: new Date(Date.now() - 86400 * 1000).toISOString(), // 1d ago (Yesterday)
     },
     {
-      binId: 'BIN-103',
+      binId: 103,
       name: 'Tayaran Square Bin',
       area: 'Tayaran',
       district: 'Nasr City',
@@ -72,7 +72,7 @@ describe('AssignedBinsDrawer', () => {
     const headerEl = fixture.nativeElement.querySelector('.collector-profile-header');
     expect(headerEl).toBeTruthy();
     expect(headerEl.textContent).toContain('Mahmoud Fathy');
-    expect(headerEl.textContent).toContain('COL-001');
+    expect(headerEl.textContent).toContain('1');
     expect(headerEl.textContent).toContain('Nasr City');
     expect(headerEl.textContent).toContain('+20 100 123 4567');
   });
@@ -93,9 +93,9 @@ describe('AssignedBinsDrawer', () => {
     fixture.componentRef.setInput('bins', mockBins);
     const sorted = component.sortedBins();
 
-    expect(sorted[0].binId).toBe('BIN-102'); // 92%
-    expect(sorted[1].binId).toBe('BIN-103'); // 80%
-    expect(sorted[2].binId).toBe('BIN-101'); // 45%
+    expect(sorted[0].binId).toBe(102); // 92%
+    expect(sorted[1].binId).toBe(103); // 80%
+    expect(sorted[2].binId).toBe(101); // 45%
   });
 
   it('renders bin cards with status accent edges and last serviced relative time', () => {
@@ -107,10 +107,10 @@ describe('AssignedBinsDrawer', () => {
     const cards = fixture.nativeElement.querySelectorAll('.assigned-bin-card');
     expect(cards.length).toBe(3);
 
-    // Worst bin (BIN-102, 92%, NeedsServicing) should be first and have edge-danger
+    // Worst bin (102, 92%, NeedsServicing) should be first and have edge-danger
     expect(cards[0].classList.contains('edge-danger')).toBe(true);
     expect(cards[0].textContent).toContain('Citystars Mall Bin');
-    expect(cards[0].textContent).toContain('BIN-102');
+    expect(cards[0].textContent).toContain('102');
     expect(cards[0].textContent).toContain('Makram Ebeid · Nasr City');
     expect(cards[0].textContent).toContain('Yesterday');
 

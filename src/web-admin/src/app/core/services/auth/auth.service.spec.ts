@@ -24,7 +24,7 @@ describe('AuthService', () => {
     expiresIn: 900,
     refreshToken: 'refresh_adm_1',
     user: {
-      userId: 'ADM-001',
+      userId: 1,
       displayName: 'Laila Hamdy',
       role: UserRole.Admin,
     },
@@ -109,7 +109,7 @@ describe('AuthService', () => {
       expiresAt: new Date(Date.now() - 10000).toISOString(),
       refreshToken: 'valid_refresh',
       user: {
-        userId: 'ADM-001',
+        userId: 1,
         displayName: 'Laila Hamdy',
         role: UserRole.Admin,
       },
@@ -130,7 +130,7 @@ describe('AuthService', () => {
         expiresAt: new Date(Date.now() + 2000).toISOString(),
         refreshToken: 'valid_refresh',
         user: {
-          userId: 'ADM-001',
+          userId: 1,
           displayName: 'Laila Hamdy',
           role: UserRole.Admin,
         },
@@ -157,7 +157,7 @@ describe('AuthService', () => {
       accessToken: 'token_to_logout',
       expiresAt: new Date(Date.now() + 3600000).toISOString(),
       refreshToken: 'refresh_to_logout',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     service.restoreSession();
 
@@ -180,7 +180,7 @@ describe('AuthService', () => {
       accessToken: 'expired_access',
       expiresAt: new Date(Date.now() - 10000).toISOString(),
       refreshToken: 'valid_refresh',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     service.restoreSession();
 
@@ -212,7 +212,7 @@ describe('AuthService', () => {
       accessToken: 'token_hydrated',
       expiresAt: new Date(Date.now() + 100000).toISOString(),
       refreshToken: 'refresh_hydrated',
-      user: { userId: 'ADM-002', displayName: 'Amr Shawky', role: UserRole.Admin },
+      user: { userId: 2, displayName: 'Amr Shawky', role: UserRole.Admin },
     };
 
     tokenStorage.saveSession(session);
@@ -227,7 +227,7 @@ describe('AuthService', () => {
       accessToken: 'old_access',
       expiresAt: new Date(Date.now() - 1000).toISOString(),
       refreshToken: 'old_refresh',
-      user: { userId: 'ADM-001', displayName: 'Laila', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Laila', role: UserRole.Admin },
     });
     service.restoreSession();
 
@@ -254,7 +254,7 @@ describe('AuthService', () => {
       accessToken: 'token_1',
       expiresAt: new Date(Date.now() - 1000).toISOString(),
       refreshToken: 'refresh_1',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     service.restoreSession();
 
@@ -279,7 +279,7 @@ describe('AuthService', () => {
       accessToken: 'old_tok',
       expiresAt: new Date(Date.now() - 1000).toISOString(),
       refreshToken: 'single_use_refresh_token',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     service.restoreSession();
 
@@ -317,7 +317,7 @@ describe('AuthService', () => {
       accessToken: 'token_fail',
       expiresAt: new Date(Date.now() - 1000).toISOString(),
       refreshToken: 'refresh_fail',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     service.restoreSession();
 
@@ -341,7 +341,7 @@ describe('AuthService', () => {
       accessToken: 'token_net_err',
       expiresAt: new Date(Date.now() - 1000).toISOString(),
       refreshToken: 'refresh_net_err',
-      user: { userId: 'ADM-001', displayName: 'Admin', role: UserRole.Admin },
+      user: { userId: 1, displayName: 'Admin', role: UserRole.Admin },
     });
     service.restoreSession();
 

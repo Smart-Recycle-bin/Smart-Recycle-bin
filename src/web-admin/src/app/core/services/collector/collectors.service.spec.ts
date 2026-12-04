@@ -48,23 +48,23 @@ describe('CollectorsService', () => {
     const req = httpMock.expectOne(`${apiBaseUrl}/admin/collectors`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual(payload);
-    req.flush({ success: true, data: { collectorId: 'C-007', email: payload.email, district: 'Cairo' } });
+    req.flush({ success: true, data: { collectorId: 7, email: payload.email, district: 'Cairo' } });
   });
 
   it('should update, view bins, and deactivate collector', () => {
-    service.updateCollector('C-001', { phoneNumber: '+201111111111' }).subscribe();
+    service.updateCollector(1, { phoneNumber: '+201111111111' }).subscribe();
     httpMock
-      .expectOne(`${apiBaseUrl}/admin/collectors/C-001`)
+      .expectOne(`${apiBaseUrl}/admin/collectors/1`)
       .flush({ success: true, data: {} });
 
-    service.getAssignedBins('C-001').subscribe();
+    service.getAssignedBins(1).subscribe();
     httpMock
-      .expectOne(`${apiBaseUrl}/admin/collectors/C-001/bins`)
+      .expectOne(`${apiBaseUrl}/admin/collectors/1/bins`)
       .flush({ success: true, data: [] });
 
-    service.deactivateCollector('C-001').subscribe();
+    service.deactivateCollector(1).subscribe();
     httpMock
-      .expectOne(`${apiBaseUrl}/admin/collectors/C-001/deactivate`)
-      .flush({ success: true, data: { collectorId: 'C-001', status: 'inactive' } });
+      .expectOne(`${apiBaseUrl}/admin/collectors/1/deactivate`)
+      .flush({ success: true, data: { collectorId: 1, status: 'inactive' } });
   });
 });

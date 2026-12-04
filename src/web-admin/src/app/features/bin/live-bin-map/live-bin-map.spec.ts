@@ -44,7 +44,7 @@ describe('LiveBinMap', () => {
 
   const sampleBins: BinMapItem[] = [
     {
-      binId: 'BIN-0001',
+      binId: 1,
       name: 'Nasr City Mall',
       area: 'Nasr City',
       district: 'Nasr City',
@@ -58,7 +58,7 @@ describe('LiveBinMap', () => {
       updatedAt: '2025-06-11T09:00:00Z',
     },
     {
-      binId: 'BIN-0002',
+      binId: 2,
       name: 'Heliopolis Square',
       area: 'Heliopolis',
       district: 'Heliopolis',
@@ -72,7 +72,7 @@ describe('LiveBinMap', () => {
       updatedAt: '2025-06-11T10:00:00Z',
     },
     {
-      binId: 'BIN-0003',
+      binId: 3,
       name: 'Tahrir Square North',
       area: 'Downtown',
       district: 'Downtown',
@@ -86,7 +86,7 @@ describe('LiveBinMap', () => {
       updatedAt: '2025-06-11T09:05:00Z',
     },
     {
-      binId: 'BIN-0004',
+      binId: 4,
       name: 'Zamalek Gezira',
       area: 'Zamalek',
       district: 'Zamalek',
@@ -100,7 +100,7 @@ describe('LiveBinMap', () => {
       updatedAt: '2025-06-11T08:00:00Z',
     },
     {
-      binId: 'BIN-0005',
+      binId: 5,
       name: 'Sidi Gaber Station',
       area: 'Sidi Gaber',
       district: 'Sidi Gaber',
@@ -229,17 +229,17 @@ describe('LiveBinMap', () => {
     });
     fixture.detectChanges();
 
-    // Select bin BIN-0003
-    component.onBinSelect('BIN-0003');
+    // Select bin 3
+    component.onBinSelect(3);
     fixture.detectChanges();
 
-    expect(component.selectedBinId()).toBe('BIN-0003');
+    expect(component.selectedBinId()).toBe(3);
     expect(component.selectedBin()?.name).toBe('Tahrir Square North');
 
     // Details card should be present
     const cardEl = fixture.nativeElement.querySelector('app-bin-detail-card');
     expect(cardEl).toBeTruthy();
-    expect(cardEl.textContent).toContain('BIN-0003');
+    expect(cardEl.textContent).toContain('3');
     expect(cardEl.textContent).toContain('Tahrir Square North');
 
     // Press Escape
@@ -330,7 +330,7 @@ describe('LiveBinMap', () => {
     });
     fixture.detectChanges();
 
-    component.onBinSelect('BIN-0003');
+    component.onBinSelect(3);
     fixture.detectChanges();
 
     const directionsLink: HTMLAnchorElement = fixture.nativeElement.querySelector('.btn-directions');
@@ -357,7 +357,7 @@ describe('LiveBinMap', () => {
     });
     fixture.detectChanges();
 
-    component.onBinSelect('BIN-0002');
+    component.onBinSelect(2);
     const initialMapInits = FakeMap.instancesCreated;
 
     // Toggle theme to dark
@@ -375,7 +375,7 @@ describe('LiveBinMap', () => {
 
     // Map recreated once
     expect(FakeMap.instancesCreated).toBe(initialMapInits + 1);
-    expect(component.selectedBinId()).toBe('BIN-0002');
+    expect(component.selectedBinId()).toBe(2);
   });
 
   it('7. budget exceeded state: shows app-map-unavailable with budget-exceeded variant', async () => {
@@ -406,9 +406,9 @@ describe('LiveBinMap', () => {
     expect(component.displayedBins().length).toBe(4);
     expect(component.regionStatusCounts()[BinStatus.Available]).toBe(1);
 
-    component.onBinSelect('BIN-0001');
+    component.onBinSelect(1);
     fixture.detectChanges();
-    expect(component.selectedBinId()).toBe('BIN-0001');
+    expect(component.selectedBinId()).toBe(1);
   });
 
   it('9. live updates announcements are capped at maximum 3 per refresh', () => {
@@ -437,7 +437,7 @@ describe('LiveBinMap', () => {
 
   it('10. XSS seed name rendered as text without execution', () => {
     const xssBin: BinMapItem = {
-      binId: 'BIN-XSS',
+      binId: 99,
       name: '<script>alert(1)</script><img src=x onerror=alert(2)> Downtown Clean Bin',
       area: 'Downtown',
       district: 'Downtown',
@@ -458,7 +458,7 @@ describe('LiveBinMap', () => {
     });
     fixture.detectChanges();
 
-    component.onBinSelect('BIN-XSS');
+    component.onBinSelect(99);
     fixture.detectChanges();
 
     const cardEl = fixture.nativeElement.querySelector('app-bin-detail-card');
@@ -507,7 +507,7 @@ describe('LiveBinMap', () => {
     // Label above pin
     const labelEl = markerEl.querySelector('.bin-marker-label');
     expect(labelEl).toBeTruthy();
-    expect(labelEl?.textContent).toBe('BIN-0001');
+    expect(labelEl?.textContent).toBe('1');
 
     // SVG Pin
     const svgEl = markerEl.querySelector('svg.bin-marker-pin');

@@ -56,8 +56,8 @@ describe('SurveyQa', () => {
     expect(component).toBeTruthy();
     expect(surveyQaServiceMock.getQaSummary).toHaveBeenCalledTimes(1);
     expect(surveyQaServiceMock.getRecentSurveys).toHaveBeenCalledTimes(1);
-    // Verified: getQaSummary was called without query parameters per p11 fixed 14d
-    expect(surveyQaServiceMock.getQaSummary).toHaveBeenCalledWith();
+    // Verified: getQaSummary was called without date query parameters on initial load
+    expect(surveyQaServiceMock.getQaSummary).toHaveBeenCalledWith(undefined);
     expect(component.summary()).toEqual(MOCK_SURVEY_QA_SUMMARY);
     expect(component.pagedList.items().length).toBe(9);
     expect(component.isLoading()).toBe(false);
@@ -153,10 +153,10 @@ describe('SurveyQa', () => {
     const bins = component.highestRejectionBins();
     // Bins list should contain highest 6
     expect(bins.length).toBe(6);
-    expect(bins[0].label).toBe('BIN-0084');
+    expect(bins[0].label).toBe('Bin #84');
     expect(bins[0].value).toBe(14.2);
     expect(bins[0].formattedValue).toBe('14.2%');
-    expect(bins[5].label).toBe('BIN-0018');
+    expect(bins[5].label).toBe('Bin #18');
     expect(bins[5].value).toBe(7.7);
 
     const categories = component.rejectionByCategory();
@@ -179,13 +179,13 @@ describe('SurveyQa', () => {
     expect(component.getResultBadgeVariant(SurveyOutcome.Rejected)).toBe('danger');
 
     // Row id function check
-    expect(component.getRowId(MOCK_RECENT_SURVEYS[0])).toBe('S-88213');
+    expect(component.getRowId(MOCK_RECENT_SURVEYS[0])).toBe('88213');
 
     const compiled = fixture.nativeElement as HTMLElement;
     const tableCard = compiled.querySelector('[data-testid="recent-surveys-card"]');
     expect(tableCard).toBeTruthy();
     // Verify first page renders rows
-    expect(tableCard?.textContent).toContain('S-88213');
+    expect(tableCard?.textContent).toContain('88213');
     expect(tableCard?.textContent).toContain('Omar Hassan');
     expect(tableCard?.textContent).toContain('3× PET bottle');
     expect(tableCard?.textContent).toContain('Rejected');

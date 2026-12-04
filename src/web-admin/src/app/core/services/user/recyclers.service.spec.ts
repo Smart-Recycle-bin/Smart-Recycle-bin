@@ -42,19 +42,19 @@ describe('RecyclersService', () => {
   });
 
   it('should call suspend endpoint with reason', () => {
-    service.suspendRecycler('U-10063', 'Suspected abuse').subscribe();
+    service.suspendRecycler(10063, 'Suspected abuse').subscribe();
 
-    const req = httpMock.expectOne(`${apiBaseUrl}/admin/users/U-10063/suspend`);
+    const req = httpMock.expectOne(`${apiBaseUrl}/admin/users/10063/suspend`);
     expect(req.request.method).toBe('POST');
     expect(req.request.body).toEqual({ reason: 'Suspected abuse' });
-    req.flush({ success: true, data: { userId: 'U-10063', status: 'suspended' } });
+    req.flush({ success: true, data: { userId: 10063, status: 'suspended' } });
   });
 
   it('should call unsuspend endpoint', () => {
-    service.unsuspendRecycler('U-10063').subscribe();
+    service.unsuspendRecycler(10063).subscribe();
 
-    const req = httpMock.expectOne(`${apiBaseUrl}/admin/users/U-10063/unsuspend`);
+    const req = httpMock.expectOne(`${apiBaseUrl}/admin/users/10063/unsuspend`);
     expect(req.request.method).toBe('POST');
-    req.flush({ success: true, data: { userId: 'U-10063', status: 'active' } });
+    req.flush({ success: true, data: { userId: 10063, status: 'active' } });
   });
 });

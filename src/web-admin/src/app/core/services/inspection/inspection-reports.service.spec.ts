@@ -45,25 +45,29 @@ describe('InspectionReportsService', () => {
   });
 
   it('should fetch report detail, correct, dismiss, and retrain', () => {
-    service.getReportDetail('AIR-2048').subscribe();
+    service.getReportDetail(2048).subscribe();
     httpMock
-      .expectOne(`${apiBaseUrl}/admin/inspections/AIR-2048`)
-      .flush({ success: true, data: { reportId: 'AIR-2048' } });
+      .expectOne(`${apiBaseUrl}/admin/inspections/2048`)
+      .flush({ success: true, data: { reportId: 2048 } });
 
-    service.correctCategory('AIR-2048', { wasteTypeId: 'wt-03' }).subscribe();
+    service
+      .correctCategory(2048, { wasteTypeId: 3, adminJustification: 'Verified Glass' })
+      .subscribe();
     httpMock
-      .expectOne(`${apiBaseUrl}/admin/inspections/AIR-2048/correct`)
-      .flush({ success: true, data: { status: 'Reviewed' } });
+      .expectOne(`${apiBaseUrl}/admin/inspections/2048/correct`)
+      .flush({ success: true, data: { status: 'reviewed' } });
 
-    service.dismissReport('AIR-2048').subscribe();
+    service
+      .dismissReport(2048, { adminJustification: 'Original classification accurate' })
+      .subscribe();
     httpMock
-      .expectOne(`${apiBaseUrl}/admin/inspections/AIR-2048/dismiss`)
-      .flush({ success: true, data: { status: 'Reviewed' } });
+      .expectOne(`${apiBaseUrl}/admin/inspections/2048/dismiss`)
+      .flush({ success: true, data: { status: 'reviewed' } });
 
-    service.sendToRetraining('AIR-2048', 'Glass').subscribe();
+    service.sendToRetraining(2048).subscribe();
     httpMock
-      .expectOne(`${apiBaseUrl}/admin/inspections/AIR-2048/retrain`)
-      .flush({ success: true, data: { status: 'Sent to Retraining' } });
+      .expectOne(`${apiBaseUrl}/admin/inspections/2048/retrain`)
+      .flush({ success: true, data: { status: 'sent_to_retraining' } });
 
     service.getWasteTypeOptions().subscribe();
     httpMock

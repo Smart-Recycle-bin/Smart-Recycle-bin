@@ -10,7 +10,7 @@ import {
 
 describe('bin-marker-element', () => {
   const mockBin: BinMapItem = {
-    binId: 'BIN-0042',
+    binId: 42,
     name: 'Dokki Central',
     area: 'Dokki',
     district: 'Giza',
@@ -32,12 +32,12 @@ describe('bin-marker-element', () => {
     expect(el.classList.contains('marker-success')).toBe(true);
     expect(el.getAttribute('role')).toBe('button');
     expect(el.getAttribute('tabindex')).toBe('0');
-    expect(el.getAttribute('data-bin-id')).toBe('BIN-0042');
+    expect(el.getAttribute('data-bin-id')).toBe('42');
 
     // Label span
     const label = el.querySelector<HTMLElement>('.bin-marker-label');
     expect(label).toBeTruthy();
-    expect(label?.textContent).toBe('BIN-0042');
+    expect(label?.textContent).toBe('42');
 
     // SVG pin
     const svg = el.querySelector<SVGSVGElement>('svg.bin-marker-pin');
@@ -60,15 +60,18 @@ describe('bin-marker-element', () => {
   it('ensures label text is XSS-safe and does not execute injected HTML', () => {
     const xssBin: BinMapItem = {
       ...mockBin,
-      binId: '<img src=x onerror=alert(1)>BIN-XSS',
-      name: '<script>alert(2)</script>',
+      binId: 42,
+      name: '<script>alert(2)</script><img src=x onerror=alert(1)>',
     };
 
     const el = createBinMarkerElement(xssBin);
     const label = el.querySelector('.bin-marker-label');
 
     expect(label?.innerHTML).not.toContain('<img');
-    expect(label?.textContent).toBe('<img src=x onerror=alert(1)>BIN-XSS');
+    expect(label?.textContent).toBe('42');
+    expect(el.getAttribute('aria-label')).toContain('<script>alert(2)</script>');
+    expect(el.querySelector('img')).toBeNull();
+    expect(el.querySelector('script')).toBeNull();
   });
 
   it('maps each bin status to its correct severity class', () => {
@@ -99,7 +102,7 @@ describe('bin-marker-element', () => {
 
     const updatedBin: BinMapItem = {
       ...mockBin,
-      binId: 'BIN-0042',
+      binId: 42,
       status: BinStatus.NeedsServicing,
       fillLevel: 98,
     };
@@ -122,7 +125,7 @@ describe('bin-marker-element', () => {
     // Click
     el.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     expect(onSelect).toHaveBeenCalledTimes(1);
-    expect(onSelect).toHaveBeenCalledWith('BIN-0042');
+    expect(onSelect).toHaveBeenCalledWith(42);
 
     // Enter key
     el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));

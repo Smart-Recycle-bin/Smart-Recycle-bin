@@ -18,8 +18,8 @@ describe('AuditLogs', () => {
   };
 
   const MOCK_ADMIN_LOOKUPS = [
-    { adminId: 'ADM-001', displayName: 'Laila Hamdy' },
-    { adminId: 'ADM-002', displayName: 'Amr Shawky' },
+    { adminId: 1, displayName: 'Laila Hamdy' },
+    { adminId: 2, displayName: 'Amr Shawky' },
   ];
 
   beforeEach(async () => {
@@ -87,10 +87,10 @@ describe('AuditLogs', () => {
   describe('Filter queries and option stability', () => {
     it('should build correct query for each filter independently and combined', () => {
       // 1. Admin ID filter
-      component.handleAdminChange('ADM-001');
+      component.handleAdminChange(1);
       expect(auditLogServiceMock.getAuditLogs).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          adminId: 'ADM-001',
+          adminId: 1,
           page: 1,
         })
       );
@@ -99,7 +99,7 @@ describe('AuditLogs', () => {
       component.handleActionChange(AuditActionType.UserSuspension);
       expect(auditLogServiceMock.getAuditLogs).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          adminId: 'ADM-001',
+          adminId: 1,
           actionType: AuditActionType.UserSuspension,
           page: 1,
         })
@@ -110,7 +110,7 @@ describe('AuditLogs', () => {
       vi.advanceTimersByTime(300);
       expect(auditLogServiceMock.getAuditLogs).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          adminId: 'ADM-001',
+          adminId: 1,
           actionType: AuditActionType.UserSuspension,
           resourceId: 'BIN-0042',
           page: 1,
@@ -124,7 +124,7 @@ describe('AuditLogs', () => {
       });
       expect(auditLogServiceMock.getAuditLogs).toHaveBeenLastCalledWith(
         expect.objectContaining({
-          adminId: 'ADM-001',
+          adminId: 1,
           actionType: AuditActionType.UserSuspension,
           resourceId: 'BIN-0042',
           from: '2025-06-12',
@@ -137,11 +137,11 @@ describe('AuditLogs', () => {
     it('should keep admin options stable after filtering by admin (sourced from LookupsService)', () => {
       expect(component.adminOptions().length).toBe(3);
       expect(component.adminOptions()[0].label).toBe('All admins');
-      expect(component.adminOptions()[1].value).toBe('ADM-001');
-      expect(component.adminOptions()[2].value).toBe('ADM-002');
+      expect(component.adminOptions()[1].value).toBe(1);
+      expect(component.adminOptions()[2].value).toBe(2);
 
-      // Filter by ADM-001 and return only filtered rows
-      const filteredRows = MOCK_AUDIT_LOGS.filter((r) => r.adminId === 'ADM-001');
+      // Filter by adminId 1 and return only filtered rows
+      const filteredRows = MOCK_AUDIT_LOGS.filter((r) => r.adminId === 1);
       auditLogServiceMock.getAuditLogs.mockReturnValue(
         of({
           items: structuredClone(filteredRows),
@@ -152,12 +152,12 @@ describe('AuditLogs', () => {
         })
       );
 
-      component.handleAdminChange('ADM-001');
+      component.handleAdminChange(1);
       fixture.detectChanges();
 
-      // Options must stay stable and NOT shrink to only ADM-001
+      // Options must stay stable and NOT shrink to only admin 1
       expect(component.adminOptions().length).toBe(3);
-      expect(component.adminOptions().some((o) => o.value === 'ADM-002')).toBe(true);
+      expect(component.adminOptions().some((o) => o.value === 2)).toBe(true);
     });
 
     it('debounces resourceId input so rapid keystrokes fire only one request', () => {
@@ -198,7 +198,7 @@ describe('AuditLogs', () => {
       component.pagedList.setPage(3);
 
       fastSubject.next({
-        items: [{ ...MOCK_AUDIT_LOGS[0], auditId: 'AUD-FAST' }],
+        items: [{ ...MOCK_AUDIT_LOGS[0], auditId: 9001 }],
         page: 3,
         pageSize: 8,
         totalItems: 25,
@@ -206,10 +206,10 @@ describe('AuditLogs', () => {
       });
       fastSubject.complete();
 
-      expect(component.pagedList.items()[0].auditId).toBe('AUD-FAST');
+      expect(component.pagedList.items()[0].auditId).toBe(9001);
 
       slowSubject.next({
-        items: [{ ...MOCK_AUDIT_LOGS[0], auditId: 'AUD-SLOW' }],
+        items: [{ ...MOCK_AUDIT_LOGS[0], auditId: 9002 }],
         page: 2,
         pageSize: 8,
         totalItems: 25,
@@ -217,7 +217,7 @@ describe('AuditLogs', () => {
       });
       slowSubject.complete();
 
-      expect(component.pagedList.items()[0].auditId).toBe('AUD-FAST');
+      expect(component.pagedList.items()[0].auditId).toBe(9001);
     });
 
     it('resets page to 1 on filter changes', () => {
@@ -278,7 +278,7 @@ describe('AuditLogs', () => {
 
       const tableText = table?.textContent ?? '';
       expect(tableText).toContain('Laila Hamdy');
-      expect(tableText).toContain('ADM-001');
+      expect(tableText).toContain('1 · Laila Hamdy');
       expect(tableText).toContain('BIN-0042');
       expect(tableText).toContain('Bin Assignment');
       expect(tableText).toContain('Route rebalancing for Giza');
