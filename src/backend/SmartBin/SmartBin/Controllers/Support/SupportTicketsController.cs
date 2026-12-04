@@ -1,12 +1,10 @@
-using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
+using SmartBin.Common;
 using SmartBin.Common.Swagger;
-using SmartBin.Context;
 using SmartBin.DTOs.Common;
 using SmartBin.DTOs.Support;
-using SmartBin.Models;
+using SmartBin.Services.Support;
 
 namespace SmartBin.Controllers
 {
@@ -14,11 +12,11 @@ namespace SmartBin.Controllers
     [Route("api/v1/support")]
     public class SupportTicketsController : ControllerBase
     {
-        private readonly AppDbContext _db;
+        private readonly ISupportTicketService _supportTicketService;
 
-        public SupportTicketsController(AppDbContext db)
+        public SupportTicketsController(ISupportTicketService supportTicketService)
         {
-            _db = db;
+            _supportTicketService = supportTicketService;
         }
 
         [HttpGet("tickets")]
@@ -28,8 +26,7 @@ namespace SmartBin.Controllers
         [SwaggerResponseExample(StatusCodes.Status200OK, SwaggerExamples.SupportGetTicketsSuccess)]
         public async Task<IActionResult> GetMyTickets(CancellationToken cancellationToken)
         {
-            var rawUserId = User.FindFirstValue("id") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (!int.TryParse(rawUserId, out int userId))
+            if (!User.TryGetUserId(out int userId))
             {
                 return Unauthorized(new
                 {
@@ -38,20 +35,7 @@ namespace SmartBin.Controllers
                 });
             }
 
-            var tickets = await _db.SupportTickets
-                .AsNoTracking()
-                .Where(t => t.UserId == userId)
-                .OrderByDescending(t => t.CreatedAt)
-                .Select(t => new SupportTicketResponseDto
-                {
-                    TicketId = t.TicketCode,
-                    Category = t.Category,
-                    Description = t.Description,
-                    SessionId = t.SessionId,
-                    Status = t.Status,
-                    CreatedAt = t.CreatedAt
-                })
-                .ToListAsync(cancellationToken);
+            var tickets = await _supportTicketService.GetMyTicketsAsync(userId, cancellationToken);
 
             return Ok(new
             {
@@ -70,53 +54,13 @@ namespace SmartBin.Controllers
             [FromBody] CreateSupportTicketRequestDto request,
             CancellationToken cancellationToken)
         {
-            if (string.IsNullOrWhiteSpace(request.Description))
-            {
-                return BadRequest(new
-                {
-                    success = false,
-                    error = new
-                    {
-                        code = "VALIDATION_ERROR",
-                        message = "Description is required."
-                    }
-                });
-            }
-
-            var rawUserId = User.FindFirstValue("id") ?? User.FindFirstValue(ClaimTypes.NameIdentifier);
-            int? userId = int.TryParse(rawUserId, out int parsedUserId) ? parsedUserId : null;
-
-            var ticketCode = $"TICK-{Guid.NewGuid().ToString("N")[..8].ToUpperInvariant()}";
-            var category = string.IsNullOrWhiteSpace(request.Category)
-                ? "general_inquiry"
-                : request.Category.Trim();
-
-            var ticket = new SupportTicket
-            {
-                TicketCode = ticketCode,
-                UserId = userId,
-                Category = category,
-                Description = request.Description.Trim(),
-                SessionId = string.IsNullOrWhiteSpace(request.SessionId) ? null : request.SessionId.Trim(),
-                Status = "open",
-                CreatedAt = DateTime.UtcNow
-            };
-
-            _db.SupportTickets.Add(ticket);
-            await _db.SaveChangesAsync(cancellationToken);
+            int? userId = User.GetUserId();
+            var ticket = await _supportTicketService.SubmitTicketAsync(userId, request, cancellationToken);
 
             return Ok(new
             {
                 success = true,
-                data = new SupportTicketResponseDto
-                {
-                    TicketId = ticket.TicketCode,
-                    Category = ticket.Category,
-                    Description = ticket.Description,
-                    SessionId = ticket.SessionId,
-                    Status = ticket.Status,
-                    CreatedAt = ticket.CreatedAt
-                }
+                data = ticket
             });
         }
     }

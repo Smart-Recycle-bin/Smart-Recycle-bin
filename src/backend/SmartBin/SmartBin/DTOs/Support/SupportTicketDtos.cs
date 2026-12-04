@@ -24,4 +24,24 @@ namespace SmartBin.DTOs.Support
         public string Status { get; set; } = "open";
         public DateTime CreatedAt { get; set; }
     }
+
+    public class AdminSupportTicketItemDto
+    {
+        public string TicketId { get; set; } = string.Empty;
+        public string Category { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public string? SessionId { get; set; }
+        public string Status { get; set; } = "open";
+        public DateTime CreatedAt { get; set; }
+        public int? UserId { get; set; }
+        public string? UserDisplayName { get; set; }
+        public string? UserEmail { get; set; }
+    }
+
+    public class UpdateSupportTicketStatusRequestDto
+    {
+        [Required(ErrorMessage = "status is required.")]
+        [MaxLength(20)]
+        public string Status { get; set; } = string.Empty;
+    }
 }

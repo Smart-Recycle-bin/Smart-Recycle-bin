@@ -22,6 +22,7 @@ using SmartBin.Repositories.Inspections;
 using SmartBin.Repositories.Lookups;
 using SmartBin.Repositories.Notifications;
 using SmartBin.Repositories.Sessions;
+using SmartBin.Repositories.Support;
 using SmartBin.Repositories.Surveys;
 using SmartBin.Repositories.Users;
 using SmartBin.Repositories.Wallet;
@@ -37,6 +38,7 @@ using SmartBin.Services.Lookups;
 using SmartBin.Services.Notifications;
 using SmartBin.Services.Profile;
 using SmartBin.Services.Sessions;
+using SmartBin.Services.Support;
 using SmartBin.Services.Surveys;
 using SmartBin.Services.Users;
 using SmartBin.Services.Wallets;
@@ -235,6 +237,7 @@ namespace SmartBin.DependencyInjection
             services.AddScoped<IAdminAnalyticsRepository, AdminAnalyticsRepository>();
             services.AddScoped<IGamificationRepository, GamificationRepository>();
             services.AddScoped<IDeviceTokenRepository, DeviceTokenRepository>();
+            services.AddScoped<ISupportTicketRepository, SupportTicketRepository>();
 
             return services;
         }
@@ -292,6 +295,7 @@ namespace SmartBin.DependencyInjection
 
             services.AddScoped<IDeviceTokenService, DeviceTokenService>();
             services.AddScoped<IFirebasePushService, FirebasePushService>();
+            services.AddScoped<ISupportTicketService, SupportTicketService>();
             return services;
         }
 
