@@ -1,0 +1,242 @@
+<div class="support-tickets-page">
+  <app-page-header
+    title="Support tickets"
+    [subtitle]="subtitle()"
+  />
+
+  <!-- Filters Toolbar Card -->
+  <div class="filters-card">
+    <div class="filters-grid">
+      <div class="filter-item search-filter">
+        <app-search-input
+          placeholder="Search ticket ID, description, reporter, or session..."
+          [value]="pagedList.filters().search || ''"
+          ariaLabel="Search support tickets"
+          (valueChange)="handleSearch($event)"
+        />
+      </div>
+
+      <div class="filter-item">
+        <app-select
+          [options]="statusOptions"
+          [value]="pagedList.filters().status || ''"
+          placeholder="All statuses"
+          ariaLabel="Filter by ticket status"
+          (valueChange)="handleStatusFilterChange($event)"
+        />
+      </div>
+
+      <div class="filter-item">
+        <app-select
+          [options]="categoryOptions"
+          [value]="pagedList.filters().category || ''"
+          placeholder="All categories"
+          ariaLabel="Filter by ticket category"
+          (valueChange)="handleCategoryFilterChange($event)"
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- Tickets Table Section -->
+  <div class="table-container">
+    @if (isForbidden()) {
+      <div class="p-8" data-testid="support-forbidden-state">
+        <app-error-state
+          title="Access restricted"
+          description="You do not have permission to view or manage support tickets. Administrator access is required."
+          [technicalDetails]="error() || ''"
+          [showRetry]="false"
+        />
+      </div>
+    } @else if (error()) {
+      <div class="p-8">
+        <app-resource-state
+          [error]="error()"
+          (retry)="reloadTickets()"
+        />
+      </div>
+    } @else if (isLoading() && tickets().length === 0) {
+      <div class="p-6 space-y-4">
+        <app-skeleton height="42px" variant="rectangular" />
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="flex items-center gap-4 py-2 border-b border-subtle">
+            <app-skeleton width="120px" height="18px" />
+            <app-skeleton width="110px" height="18px" />
+            <app-skeleton width="260px" height="18px" />
+            <app-skeleton width="150px" height="18px" />
+            <app-skeleton width="90px" height="24px" variant="rectangular" />
+            <app-skeleton width="140px" height="18px" />
+          </div>
+        }
+      </div>
+    } @else if (tickets().length === 0) {
+      <app-resource-state
+        [empty]="true"
+        emptyTitle="No support tickets found"
+        emptyDescription="No submitted support tickets match the selected filters."
+        emptyIcon="mail"
+      />
+    } @else {
+      <app-data-table
+        ariaLabel="Support tickets"
+        [columns]="columns"
+        [data]="tickets()"
+        [actions]="tableActions"
+        [loading]="pagedList.refreshing() || isLoading()"
+        mode="server"
+        [showPagination]="true"
+        [rowClickable]="true"
+        [page]="pagedList.page()"
+        [pageSize]="pagedList.pageSize()"
+        [total]="pagedList.total()"
+        [sortColumn]="pagedList.sortBy()"
+        [sortDir]="pagedList.sortDir()"
+        [rowId]="getRowId"
+        (pageChange)="pagedList.setPage($event)"
+        (sortChange)="pagedList.setSort($event.key, $event.dir)"
+        (rowClick)="openTicketDrawer($event)"
+        (actionClicked)="handleTableAction($event)"
+      >
+        <ng-template appCell="ticketId" let-row>
+          <app-mono-id-cell [value]="row.ticketId" />
+        </ng-template>
+
+        <ng-template appCell="category" let-row>
+          <span class="text-sm text-text-secondary">
+            {{ getCategoryLabel(row.category) }}
+          </span>
+        </ng-template>
+
+        <ng-template appCell="description" let-row>
+          <p class="ticket-description-preview" [title]="row.description">
+            {{ row.description }}
+          </p>
+        </ng-template>
+
+        <ng-template appCell="userDisplayName" let-row>
+          <div class="reporter-cell">
+            <span class="text-sm font-medium text-text-primary">{{ getReporterDisplay(row) }}</span>
+            @if (row.userEmail && row.userDisplayName) {
+              <span class="text-xs text-text-muted">{{ row.userEmail }}</span>
+            }
+          </div>
+        </ng-template>
+
+        <ng-template appCell="status" let-row>
+          <app-badge
+            [variant]="getStatusBadgeVariant(row.status)"
+            size="sm"
+            [dot]="true"
+          >
+            {{ getStatusLabel(row.status) }}
+          </app-badge>
+        </ng-template>
+
+        <ng-template appCell="createdAt" let-row>
+          <span class="font-mono text-sm text-text-secondary whitespace-nowrap">
+            {{ row.createdAt | dateTime }}
+          </span>
+        </ng-template>
+      </app-data-table>
+    }
+  </div>
+
+  <!-- Ticket Detail & Status Management Drawer -->
+  <app-drawer
+    [open]="isDrawerOpen()"
+    [title]="selectedTicket() ? 'Ticket ' + selectedTicket()!.ticketId : 'Support Ticket'"
+    description="Inspect full submission details and update the ticket workflow status."
+    size="md"
+    (closed)="closeDrawer()"
+  >
+    @if (selectedTicket(); as ticket) {
+      <div class="drawer-content">
+        @if (isLoadingDetail()) {
+          <div class="detail-skeleton">
+            <app-skeleton height="20px" width="45%" />
+            <app-skeleton height="64px" variant="rectangular" />
+          </div>
+        }
+
+        @if (detailError()) {
+          <p class="detail-warning" role="status">{{ detailError() }}</p>
+        }
+
+        <div class="detail-meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">Ticket code</span>
+            <span class="meta-value font-mono">{{ ticket.ticketId }}</span>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Current status</span>
+            <div>
+              <app-badge
+                [variant]="getStatusBadgeVariant(ticket.status)"
+                size="sm"
+                [dot]="true"
+              >
+                {{ getStatusLabel(ticket.status) }}
+              </app-badge>
+            </div>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Category</span>
+            <span class="meta-value">{{ getCategoryLabel(ticket.category) }}</span>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Submitted</span>
+            <span class="meta-value font-mono">{{ ticket.createdAt | dateTime }}</span>
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Reporter</span>
+            <span class="meta-value">{{ getReporterDisplay(ticket) }}</span>
+            @if (ticket.userEmail && ticket.userDisplayName) {
+              <span class="meta-subvalue">{{ ticket.userEmail }}</span>
+            }
+          </div>
+
+          <div class="meta-item">
+            <span class="meta-label">Session ID</span>
+            <span class="meta-value font-mono">{{ ticket.sessionId || 'None' }}</span>
+          </div>
+        </div>
+
+        <div class="description-section">
+          <span class="meta-label">Description</span>
+          <div class="description-box">{{ ticket.description }}</div>
+        </div>
+
+        <form [formGroup]="statusForm" (ngSubmit)="submitStatusUpdate()" class="status-form">
+          <app-select
+            formControlName="status"
+            label="Update status"
+            [options]="updateStatusOptions"
+            [required]="true"
+          />
+        </form>
+      </div>
+    }
+
+    <div drawer-footer class="drawer-footer-actions">
+      <app-button
+        variant="ghost"
+        (clicked)="closeDrawer()"
+        [disabled]="isSavingStatus()"
+      >
+        Cancel
+      </app-button>
+      <app-button
+        variant="primary"
+        (clicked)="submitStatusUpdate()"
+        [loading]="isSavingStatus()"
+      >
+        Update status
+      </app-button>
+    </div>
+  </app-drawer>
+</div>

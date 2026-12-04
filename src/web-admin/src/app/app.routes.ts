@@ -121,6 +121,14 @@ export const routes: Routes = [
           import('./features/audit/audit-logs/audit-logs').then((m) => m.AuditLogs),
         data: { title: 'Audit Logs' },
       },
+      {
+        path: 'support-tickets',
+        loadComponent: () =>
+          import('./features/support/support-tickets/support-tickets').then(
+            (m) => m.SupportTickets
+          ),
+        data: { title: 'Support Tickets' },
+      },
     ],
   },
   {

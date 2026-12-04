@@ -116,6 +116,7 @@ describe('App Routes', () => {
         ['/survey-qa', 'Survey QA'],
         ['/rewards', 'Rewards Catalog'],
         ['/leaderboards', 'Leaderboards & Badges'],
+        ['/support-tickets', 'Support Tickets'],
         ['/audit-logs', 'Audit Logs'],
       ];
 

@@ -27,6 +27,7 @@ export const ADMIN_NAV_SECTIONS: SidebarSection[] = [
       { id: 'survey-qa', label: 'Survey QA', icon: 'clipboard-check', route: '/survey-qa' },
       { id: 'rewards', label: 'Rewards Catalog', icon: 'gift', route: '/rewards' },
       { id: 'leaderboards', label: 'Leaderboards & Badges', icon: 'trophy', route: '/leaderboards' },
+      { id: 'support-tickets', label: 'Support Tickets', icon: 'mail', route: '/support-tickets' },
       { id: 'audit-logs', label: 'Audit Logs', icon: 'shield', route: '/audit-logs' },
     ],
   },

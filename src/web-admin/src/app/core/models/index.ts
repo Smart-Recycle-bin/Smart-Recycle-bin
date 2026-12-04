@@ -12,3 +12,4 @@ export * from './notification';
 export * from './audit';
 export * from './analytics';
 export * from './lookup';
+export * from './support';

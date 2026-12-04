@@ -120,4 +120,13 @@ export const API_ENDPOINTS = {
     // E80: District lookup options
     districts: '/admin/lookups/districts',
   },
+  support: {
+    // Admin support tickets paginated list
+    list: '/admin/support/tickets',
+    // Admin support ticket detail by ticket code
+    detail: (ticketCode: string) => /admin/support/tickets/,
+    // Admin support ticket status update
+    updateStatus: (ticketCode: string) =>
+      /admin/support/tickets//status,
+  },
 } as const;
