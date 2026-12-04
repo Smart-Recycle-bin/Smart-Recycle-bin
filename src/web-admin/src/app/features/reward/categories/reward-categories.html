@@ -1,0 +1,212 @@
+<div class="categories-section" data-testid="reward-categories-tab">
+  <!-- Filters & Actions Toolbar -->
+  <div class="categories-toolbar">
+    <div class="toolbar-filters">
+      <div class="search-wrapper">
+        <app-search-input
+          placeholder="Search categories by name or ID..."
+          [value]="searchTerm()"
+          ariaLabel="Search reward categories"
+          (valueChange)="handleSearchChange($event)"
+        />
+      </div>
+
+      <div class="status-wrapper">
+        <app-select
+          [options]="statusFilterOptions"
+          [value]="selectedStatus()"
+          placeholder="All statuses"
+          ariaLabel="Filter categories by status"
+          (valueChange)="handleStatusChange($event)"
+        />
+      </div>
+    </div>
+
+    <app-button
+      variant="primary"
+      leadingIcon="plus"
+      (clicked)="openNewCategoryDrawer()"
+    >
+      New category
+    </app-button>
+  </div>
+
+  <!-- Table / State Area -->
+  <div class="categories-table-card">
+    @if (isForbidden()) {
+      <div class="p-8" data-testid="categories-forbidden-state">
+        <app-error-state
+          title="Access restricted"
+          description="You do not have permission to manage reward categories."
+          [technicalDetails]="error() || ''"
+          [showRetry]="false"
+        />
+      </div>
+    } @else if (error()) {
+      <div class="p-8">
+        <app-resource-state
+          [error]="error()"
+          (retry)="loadCategories()"
+        />
+      </div>
+    } @else if (isLoading()) {
+      <div class="p-6 space-y-4">
+        <app-skeleton height="42px" variant="rectangular" />
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="flex items-center gap-4 py-2 border-b border-subtle">
+            <app-skeleton width="36px" height="36px" variant="rectangular" />
+            <app-skeleton width="180px" height="18px" />
+            <app-skeleton width="70px" height="18px" />
+            <app-skeleton width="90px" height="24px" variant="rectangular" />
+          </div>
+        }
+      </div>
+    } @else if (filteredCategories().length === 0) {
+      <app-resource-state
+        [empty]="true"
+        emptyTitle="No reward categories found"
+        emptyDescription="No reward categories match the selected filters."
+        emptyIcon="layers"
+      />
+    } @else {
+      <app-data-table
+        ariaLabel="Reward categories"
+        [columns]="tableColumns"
+        [data]="filteredCategories()"
+        [actions]="tableActions"
+        [showPagination]="false"
+        [rowId]="getRowId"
+        (actionClicked)="handleTableAction($event)"
+      >
+        <ng-template appCell="name" let-row>
+          <div class="category-name-cell">
+            <div class="category-logo-box">
+              @if (row.logoUrl) {
+                <img
+                  [src]="row.logoUrl"
+                  [alt]="row.name"
+                  class="category-logo-img"
+                  loading="lazy"
+                  (error)="$any($event.target).style.display='none'"
+                />
+              }
+              <app-icon name="layers" size="sm" />
+            </div>
+            <span class="font-medium text-text-primary">{{ row.name }}</span>
+          </div>
+        </ng-template>
+
+        <ng-template appCell="categoryId" let-row>
+          <app-mono-id-cell [value]="row.categoryId" />
+        </ng-template>
+
+        <ng-template appCell="status" let-row>
+          <app-badge
+            [variant]="getStatusBadgeVariant(row.status)"
+            size="sm"
+            [dot]="true"
+          >
+            {{ getStatusLabel(row.status) }}
+          </app-badge>
+        </ng-template>
+      </app-data-table>
+    }
+  </div>
+
+  <!-- Create / Edit Category Drawer -->
+  <app-drawer
+    [open]="isDrawerOpen()"
+    [title]="editingCategory() ? 'Edit Category' : 'New Category'"
+    description="Organize rewards into active or archived categories with optional brand logos."
+    size="sm"
+    (closed)="closeDrawer()"
+  >
+    <form [formGroup]="categoryForm" (ngSubmit)="submitDrawerForm()" class="category-form">
+      <div class="form-grid">
+        <app-input
+          formControlName="name"
+          label="Category name"
+          placeholder="e.g. Groceries"
+          [required]="true"
+        />
+
+        @if (formServerError()) {
+          <p class="error-text text-danger text-xs" role="alert" data-testid="category-server-error">
+            {{ formServerError() }}
+          </p>
+        }
+
+        <div class="logo-upload-wrapper">
+          <app-file-upload
+            label="Category logo (optional)"
+            hint="PNG, JPG, or WEBP, max 4 MB"
+            accept="image/png,image/jpeg,image/webp"
+            [maxSizeBytes]="maxLogoSizeBytes"
+            (fileSelected)="onLogoSelected($event)"
+          />
+
+          @if (logoError()) {
+            <p class="error-text text-danger text-xs mt-1" role="alert" data-testid="category-logo-error">
+              {{ logoError() }}
+            </p>
+          }
+
+          @if (uploadedLogoUrl()) {
+            <div class="current-logo-preview">
+              <div class="logo-preview-thumb-box">
+                <img
+                  [src]="uploadedLogoUrl()!"
+                  alt="Category logo preview"
+                  class="logo-preview-img"
+                  (error)="$any($event.target).style.display='none'"
+                />
+              </div>
+              <span class="preview-label">Logo attached</span>
+              <app-button
+                variant="ghost"
+                size="sm"
+                (clicked)="removeLogo()"
+              >
+                Remove
+              </app-button>
+            </div>
+          }
+        </div>
+      </div>
+    </form>
+
+    <div drawer-footer class="drawer-footer-actions">
+      <app-button
+        variant="ghost"
+        (clicked)="closeDrawer()"
+        [disabled]="isSubmitting() || isUploadingLogo()"
+      >
+        Cancel
+      </app-button>
+      <app-button
+        variant="primary"
+        (clicked)="submitDrawerForm()"
+        [loading]="isSubmitting() || isUploadingLogo()"
+      >
+        {{ editingCategory() ? 'Save Changes' : 'Create Category' }}
+      </app-button>
+    </div>
+  </app-drawer>
+
+  <!-- Archive / Unarchive Confirm Dialog -->
+  <app-confirm-dialog
+    [open]="confirmActionType() !== null"
+    [title]="confirmActionType() === 'archive' ? 'Archive Reward Category' : 'Unarchive Reward Category'"
+    [description]="
+      confirmActionType() === 'archive'
+        ? 'Are you sure you want to archive \'' + (categoryToToggle()?.name || '') + '\'? Categories with active rewards cannot be archived.'
+        : 'Restore \'' + (categoryToToggle()?.name || '') + '\' to active categories so it can be assigned to rewards again?'
+    "
+    [confirmText]="confirmActionType() === 'archive' ? 'Archive Category' : 'Unarchive Category'"
+    cancelText="Cancel"
+    [danger]="confirmActionType() === 'archive'"
+    [loading]="isTogglingArchive()"
+    (confirmed)="confirmArchiveToggle()"
+    (cancelled)="closeConfirmDialog()"
+  />
+</div>

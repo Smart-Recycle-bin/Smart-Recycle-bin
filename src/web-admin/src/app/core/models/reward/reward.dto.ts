@@ -3,16 +3,6 @@ import { RewardStatus } from './reward-status.enum';
 import { VoucherCodeType } from './voucher-code-type.enum';
 
 /**
- * Reward category item returned by GET /api/v1/admin/catalog/categories.
- */
-export interface RewardCategoryItem {
-  categoryId: Id;
-  name: string;
-  status: string;
-  logoUrl?: string | null;
-}
-
-/**
  * Request payload for POST /api/v1/admin/catalog.
  */
 export interface CreateRewardRequest {

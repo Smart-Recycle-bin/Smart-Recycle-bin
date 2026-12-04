@@ -15,6 +15,7 @@ import {
 } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CatalogService } from '@services/reward/catalog.service';
+import { RewardCategoryService } from '@services/reward-category/reward-category.service';
 import { ToastService } from '@services/toast/toast.service';
 import { Id } from '@models/common/id.model';
 import {
@@ -36,10 +37,12 @@ import {
 import { pluralize } from '@shared/utils/format';
 import {
   CreateRewardRequest,
-  RewardCategoryItem,
   UpdateRewardRequest,
 } from '@models/reward/reward.dto';
+import { RewardCategoryItem } from '@models/reward-category';
 import { PageHeader } from '@shared/components/page-header/page-header';
+import { Tabs, TabItem } from '@shared/components/tabs/tabs';
+import { RewardCategories } from '../categories/reward-categories';
 import { Button } from '@shared/components/button/button';
 import { IconButton } from '@shared/components/button/icon-button/icon-button';
 import { Icon } from '@shared/components/icon/icon';
@@ -85,6 +88,8 @@ import {
     DecimalPipe,
     ReactiveFormsModule,
     PageHeader,
+    Tabs,
+    RewardCategories,
     Button,
     IconButton,
     Icon,
@@ -110,9 +115,16 @@ import {
 })
 export class Catalog implements OnInit {
   private readonly catalogService = inject(CatalogService);
+  private readonly rewardCategoryService = inject(RewardCategoryService);
   private readonly toastService = inject(ToastService);
   private readonly fb = inject(FormBuilder);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly catalogTabs: TabItem[] = [
+    { id: 'rewards', label: 'Rewards' },
+    { id: 'categories', label: 'Categories' },
+  ];
+  readonly activeTab = signal<'rewards' | 'categories'>('rewards');
 
   readonly viewModeOptions = VIEW_MODE_OPTIONS;
   readonly statusFilterOptions = STATUS_FILTER_OPTIONS;
@@ -171,6 +183,12 @@ export class Catalog implements OnInit {
     () => `${pluralize(this.pagedList.total(), 'item')} · stock reaching zero is flagged automatically`
   );
 
+  readonly pageSubtitle = computed(() =>
+    this.activeTab() === 'rewards'
+      ? this.subtitle()
+      : 'Manage active and archived reward categories'
+  );
+
   readonly rewardForm: FormGroup = this.fb.group(
     {
       title: ['', [trimmedRequired, maxLen(100)]],
@@ -199,12 +217,16 @@ export class Catalog implements OnInit {
   }
 
   loadCategories(): void {
-    this.catalogService
-      .getCategories()
+    this.rewardCategoryService
+      .getCategories(false)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (cats) => {
           this.categories.set(cats);
+          const selected = this.selectedCategoryId();
+          if (selected !== '' && !cats.some((c) => c.categoryId === selected)) {
+            this.handleCategoryChange('');
+          }
           const ctrl = this.rewardForm.controls['categoryId'];
           if (ctrl && ctrl.value == null && cats.length > 0 && this.isDrawerOpen() && !this.editingReward()) {
             ctrl.setValue(cats[0].categoryId);
@@ -217,6 +239,15 @@ export class Catalog implements OnInit {
           }
         },
       });
+  }
+
+  handleTabChange(tabId: string): void {
+    this.activeTab.set(tabId === 'categories' ? 'categories' : 'rewards');
+  }
+
+  handleCategoriesChanged(): void {
+    this.loadCategories();
+    this.pagedList.reload();
   }
 
   loadRewards(): void {

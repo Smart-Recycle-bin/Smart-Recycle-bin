@@ -83,8 +83,6 @@ export const API_ENDPOINTS = {
   reward: {
     // Admin rewards catalog list
     list: '/admin/catalog',
-    // Active reward categories lookup
-    categories: '/admin/catalog/categories',
     // APIs.md 6.2: Create reward item
     create: '/admin/catalog',
     // APIs.md 6.3: Update reward item
@@ -93,6 +91,20 @@ export const API_ENDPOINTS = {
     archive: (itemId: Id) => `/admin/catalog/${itemId}/archive`,
     // Upload reward image asset
     uploadImage: '/admin/catalog/upload-image',
+  },
+  rewardCategory: {
+    // Reward categories list (active by default; includeArchived=true for management)
+    list: '/admin/catalog/categories',
+    // Create reward category
+    create: '/admin/catalog/categories',
+    // Update reward category
+    update: (categoryId: Id) => `/admin/catalog/categories/${categoryId}`,
+    // Archive reward category
+    archive: (categoryId: Id) => `/admin/catalog/categories/${categoryId}/archive`,
+    // Unarchive reward category
+    unarchive: (categoryId: Id) => `/admin/catalog/categories/${categoryId}/unarchive`,
+    // Upload category logo asset (folder=categories)
+    uploadLogo: '/admin/catalog/upload-image',
   },
   gamification: {
     // APIs.md 5.5: Leaderboard ranking by scope
@@ -124,9 +136,9 @@ export const API_ENDPOINTS = {
     // Admin support tickets paginated list
     list: '/admin/support/tickets',
     // Admin support ticket detail by ticket code
-    detail: (ticketCode: string) => /admin/support/tickets/,
+    detail: (ticketCode: string) => `/admin/support/tickets/${encodeURIComponent(ticketCode)}`,
     // Admin support ticket status update
     updateStatus: (ticketCode: string) =>
-      /admin/support/tickets//status,
+      `/admin/support/tickets/${encodeURIComponent(ticketCode)}/status`,
   },
 } as const;

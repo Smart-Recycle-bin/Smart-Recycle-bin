@@ -10,7 +10,6 @@ import { Page } from '@models/common/page.model';
 import {
   ArchiveRewardResponse,
   CreateRewardRequest,
-  RewardCategoryItem,
   UpdateRewardRequest,
 } from '@models/reward/reward.dto';
 
@@ -25,13 +24,6 @@ export class CatalogService {
    */
   getRewards(query?: RewardQuery): Observable<Page<AdminRewardItem>> {
     return this.apiClient.getPaged<AdminRewardItem>(API_ENDPOINTS.reward.list, query);
-  }
-
-  /**
-   * Retrieves active reward categories for catalog filtering and item assignment.
-   */
-  getCategories(): Observable<RewardCategoryItem[]> {
-    return this.apiClient.get<RewardCategoryItem[]>(API_ENDPOINTS.reward.categories);
   }
 
   /**

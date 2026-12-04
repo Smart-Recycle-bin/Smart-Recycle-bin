@@ -7,6 +7,7 @@ export * from './inspection';
 export * from './survey';
 export * from './wallet';
 export * from './reward';
+export * from './reward-category';
 export * from './gamification';
 export * from './notification';
 export * from './audit';

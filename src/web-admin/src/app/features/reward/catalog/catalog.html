@@ -2,50 +2,62 @@
   <!-- Page Header (p12: Subtitle with dynamic count, Grid|Table toggle, Status select, New item) -->
   <app-page-header
     title="Rewards catalog"
-    [subtitle]="subtitle()"
+    [subtitle]="pageSubtitle()"
   >
-    <div page-actions class="header-actions">
-      <!-- Grid | Table Segmented Control -->
-      <app-segmented-control
-        [options]="viewModeOptions"
-        [value]="viewMode()"
-        size="sm"
-        ariaLabel="View mode"
-        (valueChange)="handleViewModeChange($event)"
-      />
-
-      <!-- Category Filter Select -->
-      <div class="status-filter-wrapper">
-        <app-select
-          [options]="categoryFilterOptions()"
-          [value]="selectedCategoryId()"
-          placeholder="All categories"
-          ariaLabel="Filter rewards by category"
-          (valueChange)="handleCategoryChange($event)"
+    @if (activeTab() === 'rewards') {
+      <div page-actions class="header-actions">
+        <!-- Grid | Table Segmented Control -->
+        <app-segmented-control
+          [options]="viewModeOptions"
+          [value]="viewMode()"
+          size="sm"
+          ariaLabel="View mode"
+          (valueChange)="handleViewModeChange($event)"
         />
-      </div>
 
-      <!-- Status Filter Select -->
-      <div class="status-filter-wrapper">
-        <app-select
-          [options]="statusFilterOptions"
-          [value]="selectedStatus()"
-          placeholder="All statuses"
-          ariaLabel="Filter rewards by status"
-          (valueChange)="handleStatusChange($event)"
-        />
-      </div>
+        <!-- Category Filter Select -->
+        <div class="status-filter-wrapper">
+          <app-select
+            [options]="categoryFilterOptions()"
+            [value]="selectedCategoryId()"
+            placeholder="All categories"
+            ariaLabel="Filter rewards by category"
+            (valueChange)="handleCategoryChange($event)"
+          />
+        </div>
 
-      <!-- New Item Primary Button -->
-      <app-button
-        variant="primary"
-        leadingIcon="plus"
-        (clicked)="openNewItemDrawer()"
-      >
-        New item
-      </app-button>
-    </div>
+        <!-- Status Filter Select -->
+        <div class="status-filter-wrapper">
+          <app-select
+            [options]="statusFilterOptions"
+            [value]="selectedStatus()"
+            placeholder="All statuses"
+            ariaLabel="Filter rewards by status"
+            (valueChange)="handleStatusChange($event)"
+          />
+        </div>
+
+        <!-- New Item Primary Button -->
+        <app-button
+          variant="primary"
+          leadingIcon="plus"
+          (clicked)="openNewItemDrawer()"
+        >
+          New item
+        </app-button>
+      </div>
+    }
   </app-page-header>
+
+  <!-- Section Tabs: Rewards | Categories -->
+  <app-tabs
+    [tabs]="catalogTabs"
+    [activeId]="activeTab()"
+    ariaLabel="Rewards catalog sections"
+    (activeChange)="handleTabChange($event)"
+  />
+
+  @if (activeTab() === 'rewards') {
 
   <!-- Error State with Retry -->
   @if (error()) {
@@ -236,6 +248,9 @@
         </div>
       }
     }
+  }
+  } @else {
+    <app-reward-categories (categoriesChanged)="handleCategoriesChanged()" />
   }
 
   <!-- New / Edit Reward Drawer (p13) -->

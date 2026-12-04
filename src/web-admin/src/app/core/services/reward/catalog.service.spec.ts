@@ -41,21 +41,6 @@ describe('CatalogService', () => {
     });
   });
 
-  it('should fetch active reward categories', () => {
-    service.getCategories().subscribe((cats) => {
-      expect(cats.length).toBe(1);
-      expect(cats[0].categoryId).toBe(1);
-      expect(cats[0].name).toBe('Groceries');
-    });
-
-    const req = httpMock.expectOne(`${apiBaseUrl}/admin/catalog/categories`);
-    expect(req.request.method).toBe('GET');
-    req.flush({
-      success: true,
-      data: [{ categoryId: 1, name: 'Groceries', status: 'active', logoUrl: null }],
-    });
-  });
-
   it('should create, update, and archive reward item', () => {
     const newReward = {
       title: 'Voucher',

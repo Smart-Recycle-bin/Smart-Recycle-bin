@@ -3,18 +3,19 @@ import { of, throwError } from 'rxjs';
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest';
 import { Catalog } from './catalog';
 import { CatalogService } from '@services/reward/catalog.service';
+import { RewardCategoryService } from '@services/reward-category/reward-category.service';
 import { ToastService } from '@services/toast/toast.service';
 import { MOCK_REWARDS } from '@core/mock/data/reward/reward.mock';
 import { formatDate } from '@shared/utils/datetime';
 import { RewardStatus } from '@models/reward/reward-status.enum';
 import { VoucherCodeType } from '@models/reward/voucher-code-type.enum';
-import { RewardCategoryItem } from '@models/reward/reward.dto';
+import { RewardCategoryItem, RewardCategoryStatus } from '@models/reward-category';
 import { Page } from '@models/common/page.model';
 import { AdminRewardItem } from '@models/reward/reward.view-model';
 
 const MOCK_CATEGORIES: RewardCategoryItem[] = [
-  { categoryId: 1, name: 'Groceries', status: 'active', logoUrl: null },
-  { categoryId: 2, name: 'Food delivery', status: 'active', logoUrl: null },
+  { categoryId: 1, name: 'Groceries', status: RewardCategoryStatus.Active, logoUrl: null },
+  { categoryId: 2, name: 'Food delivery', status: RewardCategoryStatus.Active, logoUrl: null },
 ];
 
 function makePage(items: AdminRewardItem[], page = 1, pageSize = 10, totalItems = items.length): Page<AdminRewardItem> {
@@ -32,11 +33,18 @@ describe('Catalog', () => {
   let fixture: ComponentFixture<Catalog>;
   let catalogServiceMock: {
     getRewards: ReturnType<typeof vi.fn>;
-    getCategories: ReturnType<typeof vi.fn>;
     createReward: ReturnType<typeof vi.fn>;
     updateReward: ReturnType<typeof vi.fn>;
     archiveReward: ReturnType<typeof vi.fn>;
     uploadImage: ReturnType<typeof vi.fn>;
+  };
+  let rewardCategoryServiceMock: {
+    getCategories: ReturnType<typeof vi.fn>;
+    createCategory: ReturnType<typeof vi.fn>;
+    updateCategory: ReturnType<typeof vi.fn>;
+    archiveCategory: ReturnType<typeof vi.fn>;
+    unarchiveCategory: ReturnType<typeof vi.fn>;
+    uploadLogo: ReturnType<typeof vi.fn>;
   };
   let toastServiceMock: {
     success: ReturnType<typeof vi.fn>;
@@ -52,7 +60,6 @@ describe('Catalog', () => {
 
     catalogServiceMock = {
       getRewards: vi.fn().mockReturnValue(of(makePage(structuredClone(MOCK_REWARDS)))),
-      getCategories: vi.fn().mockReturnValue(of(MOCK_CATEGORIES)),
       createReward: vi.fn().mockImplementation((req) =>
         of({
           ...req,
@@ -72,7 +79,7 @@ describe('Catalog', () => {
       ),
       archiveReward: vi.fn().mockReturnValue(
         of({
-          itemId: 'RWD-001',
+          itemId: 1,
           status: RewardStatus.Archived,
           message: 'Reward item archived successfully',
         })
@@ -80,6 +87,15 @@ describe('Catalog', () => {
       uploadImage: vi.fn().mockReturnValue(
         of({ imageUrl: 'https://storage.ecobin.com/rewards/uploaded_test.png' })
       ),
+    };
+
+    rewardCategoryServiceMock = {
+      getCategories: vi.fn().mockReturnValue(of(MOCK_CATEGORIES)),
+      createCategory: vi.fn(),
+      updateCategory: vi.fn(),
+      archiveCategory: vi.fn(),
+      unarchiveCategory: vi.fn(),
+      uploadLogo: vi.fn(),
     };
 
     toastServiceMock = {
@@ -93,6 +109,10 @@ describe('Catalog', () => {
         {
           provide: CatalogService,
           useValue: catalogServiceMock,
+        },
+        {
+          provide: RewardCategoryService,
+          useValue: rewardCategoryServiceMock,
         },
         {
           provide: ToastService,
@@ -127,7 +147,7 @@ describe('Catalog', () => {
   it('should create and load catalog items and categories with dynamic subtitle', () => {
     expect(component).toBeTruthy();
     expect(catalogServiceMock.getRewards).toHaveBeenCalledTimes(1);
-    expect(catalogServiceMock.getCategories).toHaveBeenCalledTimes(1);
+    expect(rewardCategoryServiceMock.getCategories).toHaveBeenCalledWith(false);
     expect(component.rewards().length).toBe(8);
     expect(component.subtitle()).toBe('8 items · stock reaching zero is flagged automatically');
     expect(component.isLoading()).toBe(false);
@@ -342,19 +362,19 @@ describe('Catalog', () => {
 
       expect(catalogServiceMock.uploadImage).not.toHaveBeenCalled();
       expect(component.uploadedImageUrl()).toBeNull();
-      expect(component.imageError()).toContain('Image must be a PNG or JPG file');
+      expect(component.imageError()).toContain('Image must be a PNG, JPG, or WEBP file');
     });
 
-    it('rejects image files exceeding 5 MB', async () => {
+    it('rejects image files exceeding 4 MB', async () => {
       component.openNewItemDrawer();
       const bigFile = new File([''], 'big.png', { type: 'image/png' });
-      Object.defineProperty(bigFile, 'size', { value: 6 * 1024 * 1024 });
+      Object.defineProperty(bigFile, 'size', { value: 5 * 1024 * 1024 });
 
       await component.onFileSelected(bigFile);
 
       expect(catalogServiceMock.uploadImage).not.toHaveBeenCalled();
       expect(component.uploadedImageUrl()).toBeNull();
-      expect(component.imageError()).toContain('5 MB or less');
+      expect(component.imageError()).toContain('4 MB or less');
     });
 
     it('rejects image files with dimensions smaller than 800x600', async () => {
@@ -479,7 +499,7 @@ describe('Catalog', () => {
       fixture.detectChanges();
 
       const compiled = fixture.nativeElement as HTMLElement;
-      const outOfStockCard = compiled.querySelector('[data-testid="reward-card-RWD-003"]');
+      const outOfStockCard = compiled.querySelector('[data-testid="reward-card-3"]');
       expect(outOfStockCard).toBeTruthy();
 
       const outOfStockLabel = outOfStockCard?.querySelector('[data-testid="out-of-stock-label"]');
@@ -516,6 +536,30 @@ describe('Catalog', () => {
     expect(component.error()).toBeNull();
     expect(component.rewards().length).toBe(8);
     expect(compiled.querySelector('app-error-state')).toBeFalsy();
+    expect(compiled.querySelector('[data-testid="rewards-grid"]')).toBeTruthy();
+  });
+
+  it('switches between Rewards and Categories tabs and refreshes active categories on change', () => {
+    const compiled = fixture.nativeElement as HTMLElement;
+    expect(component.activeTab()).toBe('rewards');
+    expect(compiled.querySelector('[data-testid="rewards-grid"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-testid="reward-categories-tab"]')).toBeFalsy();
+
+    component.handleTabChange('categories');
+    fixture.detectChanges();
+
+    expect(component.activeTab()).toBe('categories');
+    expect(rewardCategoryServiceMock.getCategories).toHaveBeenCalledWith(true);
+    expect(compiled.querySelector('[data-testid="reward-categories-tab"]')).toBeTruthy();
+    expect(compiled.querySelector('[data-testid="rewards-grid"]')).toBeFalsy();
+
+    component.handleCategoriesChanged();
+    expect(rewardCategoryServiceMock.getCategories).toHaveBeenCalledWith(false);
+    expect(catalogServiceMock.getRewards).toHaveBeenCalledTimes(2);
+
+    component.handleTabChange('rewards');
+    fixture.detectChanges();
+    expect(component.activeTab()).toBe('rewards');
     expect(compiled.querySelector('[data-testid="rewards-grid"]')).toBeTruthy();
   });
 });
