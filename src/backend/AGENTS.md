@@ -1,6 +1,6 @@
 # SmartBin backend — local AI instructions
 
-Before editing this backend, read the workspace `AGENTS.md` and the complete EcoBin reference files under `docs/ai/ecobin-admin/`.
+Before editing this backend, read the workspace `AGENTS.md`.
 
 ## Backend-specific rules
 
@@ -15,5 +15,3 @@ Before editing this backend, read the workspace `AGENTS.md` and the complete Eco
 - Demo data must be idempotent and Development-only. Never truncate or reset existing data.
 - Do not touch Angular source from a backend-only phase unless the prompt explicitly requires a coordinated contract change.
 - Follow the current phase prompt exactly; no unrelated cleanup.
-
-Testing-stage exception: only during the dedicated testing phase may temporary test projects/files be created, under the rules in `docs/ai/ecobin-admin/07_TESTING_AND_CLEANUP_RULES.md`. They must be removed/restored after execution as instructed.

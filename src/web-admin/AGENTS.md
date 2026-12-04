@@ -1,6 +1,6 @@
 # web-admin Angular — local AI instructions
 
-Before editing this frontend, read the workspace `AGENTS.md` and the complete EcoBin reference files under `docs/ai/ecobin-admin/`.
+Before editing this frontend, read the workspace `AGENTS.md`.
 
 ## Frontend-specific rules
 
@@ -15,5 +15,3 @@ Before editing this frontend, read the workspace `AGENTS.md` and the complete Ec
 - Do not store secrets in Angular environment files or bundles.
 - Do not touch backend source during a frontend-only phase unless the prompt explicitly requires a coordinated API contract change.
 - Follow the current phase prompt exactly; no unrelated cleanup.
-
-Testing-stage exception: only during the dedicated testing phase may temporary test files/configuration be created, under the rules in `docs/ai/ecobin-admin/07_TESTING_AND_CLEANUP_RULES.md`. They must be removed/restored after execution as instructed.
