@@ -1,4 +1,4 @@
-using SmartBin.DTOs;
+using SmartBin.DTOs.RewardCategories;
 using SmartBin.Models;
 using SmartBin.Repositories;
 
@@ -20,25 +20,34 @@ namespace SmartBin.Services
             _unitOfWork = unitOfWork;
         }
 
-        public async Task<List<RewardCategoryResponseDto>> GetActiveAsync()
+        public async Task<List<RewardCategoryResponseDto>> GetCategoriesAsync(bool includeArchived = false)
         {
-            var categories = await _categoryRepository.GetActiveAsync();
+            var categories = includeArchived
+                ? (await _categoryRepository.GetAllAsync()).OrderBy(c => c.CategoryId).ToList()
+                : await _categoryRepository.GetActiveAsync();
 
-            return categories.Select(category => new RewardCategoryResponseDto
-            {
-                CategoryId = category.CategoryId,
-                Name = category.Name,
-                Status = category.IsActive ? "active" : "archived",
-                LogoUrl = category.LogoUrl
-            }).ToList();
+            return categories.Select(MapToDto).ToList();
+        }
+
+        public Task<List<RewardCategoryResponseDto>> GetActiveAsync()
+        {
+            return GetCategoriesAsync(includeArchived: false);
         }
 
         public async Task<RewardCategoryResponseDto> CreateAsync(
             CreateRewardCategoryRequestDto request)
         {
-            var categories = await _categoryRepository.GetAllAsync();
+            var trimmedName = request.Name?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(trimmedName))
+            {
+                throw new ApiException(
+                    StatusCodes.Status400BadRequest,
+                    "VALIDATION_ERROR",
+                    "Category name is required.",
+                    new[] { new { field = "name", message = "Category name is required." } });
+            }
 
-            var trimmedName = request.Name.Trim();
+            var categories = await _categoryRepository.GetAllAsync();
             var existingCategory = categories.FirstOrDefault(c =>
                 c.Name.Equals(
                     trimmedName,
@@ -59,7 +68,7 @@ namespace SmartBin.Services
             var category = new RewardCategory
             {
                 Name = trimmedName,
-                LogoUrl = request.LogoUrl,
+                LogoUrl = string.IsNullOrWhiteSpace(request.LogoUrl) ? null : request.LogoUrl.Trim(),
                 IsActive = true,
                 CreatedAt = DateTime.UtcNow
             };
@@ -67,13 +76,7 @@ namespace SmartBin.Services
             await _categoryRepository.AddAsync(category);
             await _unitOfWork.SaveChangesAsync();
 
-            return new RewardCategoryResponseDto
-            {
-                CategoryId = category.CategoryId,
-                Name = category.Name,
-                Status = "active",
-                LogoUrl = category.LogoUrl
-            };
+            return MapToDto(category);
         }
 
         public async Task<(UpdateCategoryResult Result, RewardCategoryResponseDto? Category)> UpdateAsync(
@@ -86,8 +89,17 @@ namespace SmartBin.Services
                 return (UpdateCategoryResult.NotFound, null);
             }
 
+            var nameTrimmed = request.Name?.Trim() ?? string.Empty;
+            if (string.IsNullOrWhiteSpace(nameTrimmed))
+            {
+                throw new ApiException(
+                    StatusCodes.Status400BadRequest,
+                    "VALIDATION_ERROR",
+                    "Category name is required.",
+                    new[] { new { field = "name", message = "Category name is required." } });
+            }
+
             var allCategories = await _categoryRepository.GetAllAsync();
-            var nameTrimmed = request.Name.Trim();
             var duplicateCategory = allCategories.FirstOrDefault(c =>
                 c.CategoryId != categoryId &&
                 c.Name.Equals(nameTrimmed, StringComparison.OrdinalIgnoreCase));
@@ -102,19 +114,13 @@ namespace SmartBin.Services
             }
 
             category.Name = nameTrimmed;
-            category.LogoUrl = request.LogoUrl;
+            category.LogoUrl = string.IsNullOrWhiteSpace(request.LogoUrl) ? null : request.LogoUrl.Trim();
             category.UpdatedAt = DateTime.UtcNow;
 
             _categoryRepository.Update(category);
             await _unitOfWork.SaveChangesAsync();
 
-            return (UpdateCategoryResult.Success, new RewardCategoryResponseDto
-            {
-                CategoryId = category.CategoryId,
-                Name = category.Name,
-                Status = category.IsActive ? "active" : "archived",
-                LogoUrl = category.LogoUrl
-            });
+            return (UpdateCategoryResult.Success, MapToDto(category));
         }
 
         public async Task<ArchiveCategoryResult> ArchiveAsync(int categoryId)
@@ -167,5 +173,13 @@ namespace SmartBin.Services
 
             return UnarchiveCategoryResult.Success;
         }
+
+        private static RewardCategoryResponseDto MapToDto(RewardCategory category) => new()
+        {
+            CategoryId = category.CategoryId,
+            Name = category.Name,
+            Status = category.IsActive ? "active" : "archived",
+            LogoUrl = category.LogoUrl
+        };
     }
 }

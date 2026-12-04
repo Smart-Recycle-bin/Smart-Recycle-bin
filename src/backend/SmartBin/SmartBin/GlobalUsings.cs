@@ -27,6 +27,7 @@ global using SmartBin.DTOs;
 global using SmartBin.DTOs.Common;
 global using SmartBin.DTOs.Inspections;
 global using SmartBin.DTOs.Profile;
+global using SmartBin.DTOs.RewardCategories;
 global using SmartBin.DTOs.Sessions;
 global using SmartBin.DTOs.Support;
 global using SmartBin.DTOs.Surveys;

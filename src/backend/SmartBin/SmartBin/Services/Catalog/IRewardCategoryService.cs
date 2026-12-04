@@ -1,4 +1,4 @@
-using SmartBin.DTOs;
+using SmartBin.DTOs.RewardCategories;
 
 namespace SmartBin.Services
 {
@@ -27,6 +27,8 @@ namespace SmartBin.Services
 
     public interface IRewardCategoryService
     {
+        Task<List<RewardCategoryResponseDto>> GetCategoriesAsync(bool includeArchived = false);
+
         Task<List<RewardCategoryResponseDto>> GetActiveAsync();
 
         Task<RewardCategoryResponseDto> CreateAsync(

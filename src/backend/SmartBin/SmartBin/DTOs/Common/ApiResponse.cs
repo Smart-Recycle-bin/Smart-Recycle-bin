@@ -57,11 +57,4 @@ namespace SmartBin.DTOs.Common
         public int ItemId { get; set; }
         public string Status { get; set; } = "archived";
     }
-
-    public class CategoryArchiveStatusDto
-    {
-        public int CategoryId { get; set; }
-        public string Status { get; set; } = "archived";
-        public DateTime? ArchivedAt { get; set; }
-    }
 }
