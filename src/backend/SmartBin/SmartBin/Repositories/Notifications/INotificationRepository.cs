@@ -1,4 +1,4 @@
-﻿
+using SmartBin.DTOs.Notifications;
 using SmartBin.Models;
 
 namespace SmartBin.Repositories.Notifications
@@ -27,8 +27,28 @@ namespace SmartBin.Repositories.Notifications
             int notificationId,
             int userId,
             CancellationToken cancellationToken = default);
+
         Task<List<int>> GetUserIdsByRolesAsync(
-    IEnumerable<string> roleNames,
-    CancellationToken cancellationToken = default);
+            IEnumerable<string> roleNames,
+            CancellationToken cancellationToken = default);
+
+        Task<List<int>> GetActiveAdminIdsAsync(CancellationToken cancellationToken = default);
+
+        Task<(List<AdminNotificationItemDto> Items, int TotalItems, int UnreadCount)> GetFeedForUserAsync(
+            int userId,
+            int page,
+            int pageSize,
+            CancellationToken cancellationToken = default);
+
+        Task<bool> MarkAsReadIfOwnedAsync(
+            int notificationId,
+            int userId,
+            DateTime readAtUtc,
+            CancellationToken cancellationToken = default);
+
+        Task<int> MarkAllAsReadForUserAsync(
+            int userId,
+            DateTime readAtUtc,
+            CancellationToken cancellationToken = default);
     }
 }

@@ -1,30 +1,23 @@
-
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using SmartBin.Models;
 
-public class NotificationRecipientConfiguration
-    : IEntityTypeConfiguration<NotificationRecipient>
+namespace SmartBin.Configurations
 {
-    public void Configure(EntityTypeBuilder<NotificationRecipient> builder)
+    public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
     {
-        builder.ToTable("NOTIFICATION_RECIPIENT");
-
-    public class NotificationRecipientConfiguration : IEntityTypeConfiguration<NotificationRecipient>
-    {
-        public void Configure(EntityTypeBuilder<NotificationRecipient> builder)
+        public void Configure(EntityTypeBuilder<Notification> builder)
         {
-            r.NotificationId,
-            r.UserId
-        });
+            builder.ToTable("NOTIFICATION");
+            builder.HasKey(n => n.NotificationId);
 
-        builder.HasOne(r => r.Notification)
-            .WithMany(n => n.Recipients)
-            .HasForeignKey(r => r.NotificationId)
-            .OnDelete(DeleteBehavior.Cascade);
-
-        builder.HasOne(r => r.User)
-            .WithMany(u => u.ReceivedNotifications)
-            .HasForeignKey(r => r.UserId)
-            .OnDelete(DeleteBehavior.Restrict);
+            builder.Property(n => n.Title).IsRequired().HasMaxLength(200);
+            builder.Property(n => n.Message).HasMaxLength(1000);
+            builder.Property(n => n.Type).IsRequired().HasMaxLength(20).HasDefaultValue("info");
+            builder.Property(n => n.TargetType).IsRequired().HasMaxLength(40).HasDefaultValue("ADMIN_BROADCAST");
+            builder.Property(n => n.ResourceType).HasMaxLength(80);
+            builder.Property(n => n.ResourceId).HasMaxLength(100);
+            builder.Property(n => n.CreatedAt).IsRequired();
+        }
     }
 }
