@@ -21,6 +21,12 @@ class ApiEndpoints {
   // Device Tokens (FCM)
   static const String deviceTokens = '/device-tokens';
 
+  // Notifications
+  static const String notifications = '/notifications';
+  static const String notificationsUnreadCount = '/notifications/unread-count';
+  static String markNotificationRead(int notificationId) =>
+      '/notifications/$notificationId/read';
+
   // Profile
   static const String profile = '/profile';
   static const String uploadAvatar = '/profile/photo';

@@ -8,6 +8,7 @@ using SmartBin.Models.Constants;
 using SmartBin.Repositories;
 using SmartBin.Repositories.Wallet;
 using SmartBin.Services.Audit;
+using SmartBin.Services.Notifications;
 
 namespace SmartBin.Services.Wallets
 {
@@ -52,15 +53,18 @@ namespace SmartBin.Services.Wallets
 
         private readonly IAdminLedgerRepository _adminLedgerRepository;
         private readonly IAuditLogService _auditLogService;
+        private readonly INotificationService _notificationService;
         private readonly IUnitOfWork _unitOfWork;
 
         public AdminLedgerService(
             IAdminLedgerRepository adminLedgerRepository,
             IAuditLogService auditLogService,
+            INotificationService notificationService,
             IUnitOfWork unitOfWork)
         {
             _adminLedgerRepository = adminLedgerRepository;
             _auditLogService = auditLogService;
+            _notificationService = notificationService;
             _unitOfWork = unitOfWork;
         }
 
@@ -346,6 +350,19 @@ namespace SmartBin.Services.Wallets
                     cancellationToken);
 
                 await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+                if (response.PointsDelta > 0)
+                {
+                    await _notificationService.SendToUserAsync(
+                        targetUserId,
+                        "Points Awarded",
+                        $"You received {response.PointsDelta} points.",
+                        "success",
+                        "WALLET_ADJUSTMENT",
+                        response.TransactionId.ToString(CultureInfo.InvariantCulture),
+                        cancellationToken);
+                }
+
                 return (response, false);
             }
             catch (DbUpdateException)

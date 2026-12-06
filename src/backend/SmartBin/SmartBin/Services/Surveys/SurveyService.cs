@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using SmartBin.DTOs.Sessions;
 using SmartBin.DTOs.Surveys;
@@ -7,6 +8,7 @@ using SmartBin.Repositories;
 using SmartBin.Repositories.Bins;
 using SmartBin.Repositories.Sessions;
 using SmartBin.Repositories.Surveys;
+using SmartBin.Services.Notifications;
 using SmartBin.Services.Wallets;
 
 namespace SmartBin.Services.Surveys
@@ -19,6 +21,7 @@ namespace SmartBin.Services.Surveys
         private readonly IUnitOfWork _unitOfWork;
         private readonly IWalletService _walletService;
         private readonly IMember5InspectionService _member5InspectionService;
+        private readonly INotificationService _notificationService;
 
         public SurveyService(
             ISessionRepository sessionRepository,
@@ -26,7 +29,8 @@ namespace SmartBin.Services.Surveys
             IBinRepository binRepository,
             IUnitOfWork unitOfWork,
             IWalletService walletService,
-            IMember5InspectionService member5InspectionService)
+            IMember5InspectionService member5InspectionService,
+            INotificationService notificationService)
         {
             _sessionRepository = sessionRepository;
             _surveyRepository = surveyRepository;
@@ -34,6 +38,7 @@ namespace SmartBin.Services.Surveys
             _unitOfWork = unitOfWork;
             _walletService = walletService;
             _member5InspectionService = member5InspectionService;
+            _notificationService = notificationService;
         }
 
         public async Task<SessionSurveyResponseDto> GetSessionSurveyAsync(
@@ -198,6 +203,18 @@ namespace SmartBin.Services.Surveys
                     cancellationToken);
 
                 await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+                if (totalPoints > 0)
+                {
+                    await _notificationService.SendToUserAsync(
+                        userId,
+                        "Points Awarded",
+                        $"You earned {totalPoints} points for your disposal session #{sessionId}.",
+                        "success",
+                        "DISPOSAL_SESSION",
+                        sessionId.ToString(CultureInfo.InvariantCulture),
+                        cancellationToken);
+                }
 
                 return new ConfirmSurveyResponseDto
                 {
@@ -630,6 +647,18 @@ namespace SmartBin.Services.Surveys
                 if (ownsTransaction)
                 {
                     await _unitOfWork.CommitTransactionAsync(cancellationToken);
+
+                    if (totalFinalPoints > 0)
+                    {
+                        await _notificationService.SendToUserAsync(
+                            session.UserId,
+                            "Points Awarded",
+                            $"You earned {totalFinalPoints} points for your disposal session #{sessionId}.",
+                            "success",
+                            "DISPOSAL_SESSION",
+                            sessionId.ToString(CultureInfo.InvariantCulture),
+                            cancellationToken);
+                    }
                 }
             }
             catch
