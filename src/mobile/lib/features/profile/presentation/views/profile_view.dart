@@ -5,7 +5,11 @@ import 'package:ecobin/core/constants/app_typography.dart';
 import 'package:ecobin/core/utils/provider_helpers.dart';
 import 'package:ecobin/features/shell/presentation/widgets/ecobin_app_bar.dart';
 import 'package:ecobin/features/shell/presentation/widgets/ecobin_bottom_nav_bar.dart';
+import 'package:ecobin/features/shell/presentation/views/collector_shell_view.dart';
 import 'package:ecobin/features/shell/presentation/views/main_shell_view.dart';
+import 'package:ecobin/features/shell/presentation/widgets/collector_bottom_nav_bar.dart';
+import 'package:ecobin/features/collector_bins/presentation/viewmodels/collector_bins_viewmodel.dart';
+import 'package:ecobin/features/notifications/presentation/viewmodels/notifications_viewmodel.dart';
 import 'package:ecobin/features/scan_session/presentation/views/scan_bin_view.dart';
 import 'package:ecobin/features/profile/presentation/viewmodels/profile_viewmodel.dart';
 import 'package:ecobin/features/auth/presentation/viewmodels/auth_viewmodel.dart';
@@ -34,9 +38,22 @@ class _ProfileViewState extends State<ProfileView> {
     });
   }
 
+  bool _isCollectorUser(BuildContext context, {bool listen = false}) {
+    final profileUser = listen
+        ? context.watch<ProfileViewModel>().user
+        : context.read<ProfileViewModel>().user;
+    final authVm = listen
+        ? context.maybeWatch<AuthViewModel>()
+        : context.maybeRead<AuthViewModel>();
+    return (profileUser?.isCollector ?? false) ||
+        (authVm?.currentUser?.isCollector ?? false);
+  }
+
   Future<void> _refreshProfile(BuildContext context) async {
     final profileVm = context.read<ProfileViewModel>();
-    final walletVm = context.maybeRead<WalletViewModel>();
+    final walletVm = _isCollectorUser(context)
+        ? null
+        : context.maybeRead<WalletViewModel>();
     await Future.wait([
       profileVm.fetchProfile(),
       if (walletVm != null) walletVm.fetchWalletData(),
@@ -66,6 +83,7 @@ class _ProfileViewState extends State<ProfileView> {
   Widget build(BuildContext context) {
     final vm = context.watch<ProfileViewModel>();
     final user = vm.user;
+    final isCollector = _isCollectorUser(context, listen: true);
 
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
@@ -173,6 +191,29 @@ class _ProfileViewState extends State<ProfileView> {
                       ),
                     ),
                   ],
+                  if (isCollector) ...[
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryGreen.withAlpha(24),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        (user?.district != null && user!.district!.trim().isNotEmpty)
+                            ? 'Collector • ${user.district!.trim()}'
+                            : 'Collector Account',
+                        style: AppTypography.badgeText.copyWith(
+                          color: AppColors.deepForest,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -233,31 +274,33 @@ class _ProfileViewState extends State<ProfileView> {
                         }
                       },
                     ),
-                    const Divider(height: 1, indent: 20, endIndent: 20),
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-                      title: Text(
-                        'My Vouchers',
-                        style: AppTypography.titlePlex.copyWith(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: AppColors.darkSlate,
+                    if (!isCollector) ...[
+                      const Divider(height: 1, indent: 20, endIndent: 20),
+                      ListTile(
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                        title: Text(
+                          'My Vouchers',
+                          style: AppTypography.titlePlex.copyWith(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.darkSlate,
+                          ),
                         ),
-                      ),
-                      subtitle: Text(
-                        'View your redeemed voucher codes',
-                        style: AppTypography.bodyMedium.copyWith(
-                          fontSize: 13,
-                          color: AppColors.textSecondary,
+                        subtitle: Text(
+                          'View your redeemed voucher codes',
+                          style: AppTypography.bodyMedium.copyWith(
+                            fontSize: 13,
+                            color: AppColors.textSecondary,
+                          ),
                         ),
+                        trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
+                        onTap: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(builder: (_) => const MyVouchersView()),
+                          );
+                        },
                       ),
-                      trailing: const Icon(Icons.chevron_right, color: AppColors.textSecondary),
-                      onTap: () {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const MyVouchersView()),
-                        );
-                      },
-                    ),
+                    ],
                   ],
                 ),
               ),
@@ -366,6 +409,8 @@ class _ProfileViewState extends State<ProfileView> {
                 ),
               ),
               onPressed: () async {
+                context.maybeRead<CollectorBinsViewModel>()?.clear();
+                context.maybeRead<NotificationsViewModel>()?.clear();
                 await context.read<AuthViewModel>().logout();
                 if (context.mounted) {
                   Navigator.of(context).pushAndRemoveUntil(
@@ -383,21 +428,33 @@ class _ProfileViewState extends State<ProfileView> {
       ),
       bottomNavigationBar: widget.isInsideShell
           ? null
-          : EcoBinBottomNavBar(
-              currentIndex: -1,
-              onItemTapped: (index) {
-                if (index == 2) {
-                  Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const ScanBinView()),
-                  );
-                  return;
-                }
-                Navigator.of(context).pushAndRemoveUntil(
-                  MaterialPageRoute(builder: (_) => MainShellView(initialIndex: index)),
-                  (route) => false,
-                );
-              },
-            ),
+          : isCollector
+              ? CollectorBottomNavBar(
+                  currentIndex: 3,
+                  onItemTapped: (index) {
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(
+                        builder: (_) => CollectorShellView(initialIndex: index),
+                      ),
+                      (route) => false,
+                    );
+                  },
+                )
+              : EcoBinBottomNavBar(
+                  currentIndex: -1,
+                  onItemTapped: (index) {
+                    if (index == 2) {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => const ScanBinView()),
+                      );
+                      return;
+                    }
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => MainShellView(initialIndex: index)),
+                      (route) => false,
+                    );
+                  },
+                ),
     );
   }
 }

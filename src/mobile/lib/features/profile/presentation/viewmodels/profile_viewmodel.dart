@@ -58,6 +58,7 @@ class ProfileViewModel extends ChangeNotifier {
           role: updated.role.isNotEmpty ? updated.role : (previous?.role ?? 'USER_CITIZEN'),
           phoneNumber: updated.phoneNumber,
           profilePhotoUrl: updated.profilePhotoUrl,
+          district: updated.district ?? previous?.district,
           points: previous?.points ?? updated.points,
         );
         notifyListeners();

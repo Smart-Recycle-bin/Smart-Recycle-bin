@@ -475,6 +475,92 @@ namespace SmartBin.Tests
         }
 
         // ---------------------------------------------------------------
+        // Extended Collector Mobile Endpoints — /assigned, /{binId}/details,
+        // assignment notifications & POST /api/v1/notifications/mark-all-read
+        // ---------------------------------------------------------------
+
+        [Fact]
+        public async Task GetAssignedBinsDetailed_ReturnsRichMetadataAndCloseToFillAlert()
+        {
+            var binId = _factory.Full80BinId; // FillLevel 82, FULL_80
+            await SetBinLocationAsync(binId, 30.0444m, 31.2357m);
+            await AssignBinAsync(binId, _factory.CollectorId);
+
+            await _factory.ExecuteDbAsync(async db =>
+            {
+                var bin = await db.SmartBins.SingleAsync(b => b.BinId == binId);
+                bin.Name = "Maadi Hub";
+                bin.Area = "Degla";
+                db.ServiceRecords.Add(new ServiceRecord
+                {
+                    BinId = binId,
+                    CollectorId = _factory.CollectorId,
+                    ServicedAt = DateTime.UtcNow.AddHours(-6),
+                    PreviousFillLevel = 95m
+                });
+                await db.SaveChangesAsync();
+            });
+
+            using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var listResponse = await client.GetAsync("/api/v1/collector/bins/assigned");
+            Assert.Equal(HttpStatusCode.OK, listResponse.StatusCode);
+
+            using var listDoc = JsonDocument.Parse(await listResponse.Content.ReadAsStringAsync());
+            var item = Assert.Single(listDoc.RootElement.GetProperty("data").EnumerateArray().ToList());
+            Assert.Equal(binId, item.GetProperty("binId").GetInt32());
+            Assert.Equal("Maadi Hub", item.GetProperty("name").GetString());
+            Assert.Equal("Degla", item.GetProperty("area").GetString());
+            Assert.Equal("Maadi", item.GetProperty("district").GetString());
+            Assert.Equal(30.0444m, item.GetProperty("latitude").GetDecimal());
+            Assert.Equal(31.2357m, item.GetProperty("longitude").GetDecimal());
+            Assert.True(item.GetProperty("closeToFillAlert").GetBoolean());
+            Assert.False(item.GetProperty("overflowAlert").GetBoolean());
+            Assert.NotEqual(JsonValueKind.Null, item.GetProperty("lastServicedAt").ValueKind);
+
+            var detailsResponse = await client.GetAsync($"/api/v1/collector/bins/{binId}/details");
+            Assert.Equal(HttpStatusCode.OK, detailsResponse.StatusCode);
+            using var detailsDoc = JsonDocument.Parse(await detailsResponse.Content.ReadAsStringAsync());
+            Assert.Equal("Maadi Hub", detailsDoc.RootElement.GetProperty("data").GetProperty("name").GetString());
+        }
+
+        [Fact]
+        public async Task GetAssignedBinDetailed_DifferentCollector_Returns404()
+        {
+            var binId = _factory.Full80BinId;
+            await AssignBinAsync(binId, _otherCollectorId);
+
+            using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var response = await client.GetAsync($"/api/v1/collector/bins/{binId}/details");
+
+            await AssertErrorAsync(response, HttpStatusCode.NotFound, "BIN_NOT_FOUND");
+        }
+
+        [Fact]
+        public async Task AssignCollector_CreatesCollectorNotification_AndMarkAllReadClearsUnread()
+        {
+            using var adminClient = _factory.CreateAuthorizedClient(_factory.AdminId, "SYS_ADMIN");
+            var assignPayload = new StringContent(
+                JsonSerializer.Serialize(new { collectorId = _factory.CollectorId }),
+                System.Text.Encoding.UTF8,
+                "application/json");
+            var assignResponse = await adminClient.PostAsync(
+                $"/api/v1/admin/bins/{_factory.Full80BinId}/assignment",
+                assignPayload);
+            Assert.Equal(HttpStatusCode.OK, assignResponse.StatusCode);
+
+            using var collectorClient = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var unreadResponse = await collectorClient.GetAsync("/api/v1/notifications/unread-count");
+            Assert.Equal(HttpStatusCode.OK, unreadResponse.StatusCode);
+            using var unreadDoc = JsonDocument.Parse(await unreadResponse.Content.ReadAsStringAsync());
+            Assert.True(unreadDoc.RootElement.GetProperty("data").GetProperty("unreadCount").GetInt32() >= 1);
+
+            var markAllResponse = await collectorClient.PostAsync("/api/v1/notifications/mark-all-read", null);
+            Assert.Equal(HttpStatusCode.OK, markAllResponse.StatusCode);
+            using var markAllDoc = JsonDocument.Parse(await markAllResponse.Content.ReadAsStringAsync());
+            Assert.Equal(0, markAllDoc.RootElement.GetProperty("data").GetProperty("unreadCount").GetInt32());
+        }
+
+        // ---------------------------------------------------------------
         // Helpers
         // ---------------------------------------------------------------
 

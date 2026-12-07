@@ -75,6 +75,56 @@ namespace SmartBin.Controllers.Collectors
             });
         }
 
+        /// <summary>
+        /// Extended assigned bins payload (coordinates, name, district, last serviced, alerts) for Collector mobile map and fleet list
+        /// </summary>
+        [HttpGet("assigned")]
+        [ProducesResponseType(typeof(ApiResponse<List<CollectorAssignedBinDto>>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
+        public async Task<IActionResult> GetAssignedBinsDetailed(CancellationToken cancellationToken = default)
+        {
+            if (!User.TryGetUserId(out var collectorId) || collectorId <= 0)
+            {
+                return UnauthorizedError();
+            }
+
+            var bins = await _binService.GetCollectorAssignedBinsAsync(collectorId, cancellationToken);
+
+            return Ok(new
+            {
+                success = true,
+                data = bins
+            });
+        }
+
+        /// <summary>
+        /// Extended details of a single bin assigned to the authenticated collector
+        /// </summary>
+        [HttpGet("{binId:int}/details")]
+        [ProducesResponseType(typeof(ApiResponse<CollectorAssignedBinDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> GetAssignedBinDetailed(
+            [FromRoute] int binId,
+            CancellationToken cancellationToken = default)
+        {
+            if (!User.TryGetUserId(out var collectorId) || collectorId <= 0)
+            {
+                return UnauthorizedError();
+            }
+
+            var details = await _binService.GetCollectorAssignedBinDetailsAsync(binId, collectorId, cancellationToken);
+
+            return Ok(new
+            {
+                success = true,
+                data = details
+            });
+        }
+
         private UnauthorizedObjectResult UnauthorizedError()
         {
             return Unauthorized(new

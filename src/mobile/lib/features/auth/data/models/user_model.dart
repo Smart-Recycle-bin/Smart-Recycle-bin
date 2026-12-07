@@ -8,6 +8,7 @@ class UserModel extends UserEntity {
     required super.role,
     super.phoneNumber,
     super.profilePhotoUrl,
+    super.district,
     super.points,
   });
 
@@ -19,6 +20,7 @@ class UserModel extends UserEntity {
       role: json['role']?.toString() ?? 'USER_CITIZEN',
       phoneNumber: json['phoneNumber']?.toString(),
       profilePhotoUrl: json['profilePhotoUrl']?.toString(),
+      district: json['district']?.toString(),
       points: (json['points'] as num?)?.toInt() ?? 0,
     );
   }
@@ -31,6 +33,7 @@ class UserModel extends UserEntity {
       'role': role,
       'phoneNumber': phoneNumber,
       'profilePhotoUrl': profilePhotoUrl,
+      if (district != null) 'district': district,
       'points': points,
     };
   }

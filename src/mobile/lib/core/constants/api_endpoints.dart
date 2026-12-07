@@ -21,6 +21,17 @@ class ApiEndpoints {
   // Device Tokens (FCM)
   static const String deviceTokens = '/device-tokens';
 
+  // Notifications
+  static const String notifications = '/notifications';
+  static const String notificationsUnreadCount = '/notifications/unread-count';
+  static String markNotificationRead(int id) => '/notifications/$id/read';
+  static const String markAllNotificationsRead = '/notifications/mark-all-read';
+
+  // Collector Bins
+  static const String collectorAssignedBins = '/collector/bins/assigned';
+  static String collectorBinDetails(String binId) => '/collector/bins/$binId/details';
+  static String serviceBin(String binId) => '/bins/$binId/service';
+
   // Profile
   static const String profile = '/profile';
   static const String uploadAvatar = '/profile/photo';

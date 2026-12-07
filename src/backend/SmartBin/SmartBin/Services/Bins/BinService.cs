@@ -7,6 +7,7 @@ using SmartBin.Models.Constants;
 using SmartBin.Repositories;
 using SmartBin.Repositories.Bins;
 using SmartBin.Services.Audit;
+using SmartBin.Services.Notifications;
 
 namespace SmartBin.Services.Bins
 {
@@ -16,10 +17,11 @@ namespace SmartBin.Services.Bins
         private readonly IAuditLogService _auditLogService;
         private readonly IUnitOfWork _unitOfWork;
         private readonly UserManager<ApplicationUser> _userManager;
+        private readonly INotificationService _notificationService;
+        private readonly ILogger<BinService> _logger;
 
         private const int MaxMapItems = 5000;
         private const int MaxCollectorBins = 500;
-        private const decimal OverflowFillThreshold = 95m;
 
         private static readonly HashSet<string> AllowedAdminSortFields = new(StringComparer.OrdinalIgnoreCase)
         {
@@ -38,12 +40,16 @@ namespace SmartBin.Services.Bins
             IBinRepository binRepository,
             IAuditLogService auditLogService,
             IUnitOfWork unitOfWork,
-            UserManager<ApplicationUser> userManager)
+            UserManager<ApplicationUser> userManager,
+            INotificationService notificationService,
+            ILogger<BinService> logger)
         {
             _binRepository = binRepository;
             _auditLogService = auditLogService;
             _unitOfWork = unitOfWork;
             _userManager = userManager;
+            _notificationService = notificationService;
+            _logger = logger;
         }
 
         public async Task<List<CitizenBinDto>> GetNearbyBinsAsync(double? lat, double? lng, double? radiusKm)
@@ -557,6 +563,28 @@ namespace SmartBin.Services.Bins
                 throw;
             }
 
+            try
+            {
+                var binDisplayName = string.IsNullOrWhiteSpace(bin.Name) ? $"Bin#{bin.BinId:D3}" : bin.Name.Trim();
+                var locationText = string.IsNullOrWhiteSpace(bin.District) ? string.Empty : $" in {bin.District.Trim()}";
+                await _notificationService.SendToUserAsync(
+                    collector.Id,
+                    "New Bin Assigned",
+                    $"You have been assigned to {binDisplayName}{locationText}.",
+                    "info",
+                    "SMART_BIN",
+                    bin.BinId.ToString(CultureInfo.InvariantCulture),
+                    cancellationToken);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(
+                    ex,
+                    "Failed to send assignment notification for bin {BinId} to collector {CollectorId}.",
+                    bin.BinId,
+                    collector.Id);
+            }
+
             return new AssignBinResponseDto
             {
                 BinId = bin.BinId,
@@ -662,6 +690,113 @@ namespace SmartBin.Services.Bins
             };
         }
 
+        public async Task<List<CollectorAssignedBinDto>> GetCollectorAssignedBinsAsync(
+            int collectorId,
+            CancellationToken cancellationToken = default)
+        {
+            var bins = await _binRepository.GetCollectorAssignedBinsAsync(collectorId, MaxCollectorBins, cancellationToken);
+            foreach (var bin in bins)
+            {
+                EnrichCollectorAssignedBinDto(bin);
+            }
+
+            await PopulateCompartmentsAsync(bins, cancellationToken);
+            return bins;
+        }
+
+        public async Task<CollectorAssignedBinDto> GetCollectorAssignedBinDetailsAsync(
+            int binId,
+            int collectorId,
+            CancellationToken cancellationToken = default)
+        {
+            if (binId <= 0)
+            {
+                throw new ApiException(400, "VALIDATION_ERROR", "binId must be a positive integer.",
+                    new[] { new { field = "binId", message = "binId must be a positive integer." } });
+            }
+
+            var bin = await _binRepository.GetCollectorAssignedBinDetailsAsync(binId, collectorId, cancellationToken);
+            if (bin == null)
+            {
+                throw new ApiException(404, "BIN_NOT_FOUND", "Bin not found or not assigned to the authenticated collector.");
+            }
+
+            EnrichCollectorAssignedBinDto(bin);
+            await PopulateCompartmentsAsync(new List<CollectorAssignedBinDto> { bin }, cancellationToken);
+            return bin;
+        }
+
+        private async Task PopulateCompartmentsAsync(
+            List<CollectorAssignedBinDto> bins,
+            CancellationToken cancellationToken)
+        {
+            if (bins.Count == 0)
+            {
+                return;
+            }
+
+            var lastServicedByBin = bins.ToDictionary(
+                b => b.BinId,
+                b => b.LastServicedAt.HasValue ? EnsureUtc(b.LastServicedAt.Value) : (DateTime?)null);
+
+            var countsByBin = await _binRepository.GetActiveItemCountsSinceServiceAsync(
+                lastServicedByBin,
+                cancellationToken);
+
+            foreach (var bin in bins)
+            {
+                countsByBin.TryGetValue(bin.BinId, out var wasteCounts);
+                bin.Compartments = WasteTypeNames.All.Select(wasteType =>
+                {
+                    var count = 0;
+                    if (wasteCounts != null)
+                    {
+                        wasteCounts.TryGetValue(wasteType, out count);
+                    }
+
+                    return new CollectorBinCompartmentDto
+                    {
+                        WasteType = wasteType,
+                        ItemCount = count,
+                        Capacity = SmartBinCapacity.ItemsPerWasteType,
+                        FillLevel = SmartBinCapacity.ComputeCompartmentFillPercent(count)
+                    };
+                }).ToList();
+            }
+        }
+
+        private static CollectorAssignedBinDto EnrichCollectorAssignedBinDto(CollectorAssignedBinDto item)
+        {
+            if (string.IsNullOrWhiteSpace(item.Name))
+            {
+                item.Name = $"Bin#{item.BinId:D3}";
+            }
+
+            item.OverflowAlert = IsOverflowAlert(item.FillLevel, item.Status);
+            item.CloseToFillAlert = IsCloseToFillAlert(item.FillLevel, item.Status);
+            item.PredictedFullAt = EstimatePredictedFullAt(item.FillLevel);
+            item.LastServicedAt = item.LastServicedAt.HasValue ? EnsureUtc(item.LastServicedAt.Value) : null;
+            item.AssignedAt = item.AssignedAt.HasValue ? EnsureUtc(item.AssignedAt.Value) : null;
+            return item;
+        }
+
+        private static bool IsCloseToFillAlert(decimal fillLevel, string status)
+        {
+            return IsOverflowAlert(fillLevel, status) ||
+                   fillLevel >= SmartBinCapacity.CloseToFillPercent ||
+                   string.Equals(status, SmartBinStatus.Full80, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static DateTime EnsureUtc(DateTime value)
+        {
+            return value.Kind switch
+            {
+                DateTimeKind.Utc => value,
+                DateTimeKind.Local => value.ToUniversalTime(),
+                _ => DateTime.SpecifyKind(value, DateTimeKind.Utc)
+            };
+        }
+
         /// <summary>
         /// Overflow alert rule (collector endpoints): fill level at/above 95% OR stored status NEEDS_SERVICE_95.
         /// Status and fill level are checked independently because nothing guarantees they stay in sync
@@ -669,7 +804,7 @@ namespace SmartBin.Services.Bins
         /// </summary>
         private static bool IsOverflowAlert(decimal fillLevel, string status)
         {
-            return fillLevel >= OverflowFillThreshold ||
+            return fillLevel >= SmartBinCapacity.OverflowPercent ||
                    string.Equals(status, SmartBinStatus.NeedsService95, StringComparison.OrdinalIgnoreCase);
         }
 

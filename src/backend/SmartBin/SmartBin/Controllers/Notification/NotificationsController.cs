@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SmartBin.DTOs.Notifications;
@@ -152,6 +152,30 @@ namespace SmartBin.Controllers
                 }
             });
         }
+
+        // POST: api/v1/notifications/mark-all-read
+        [HttpPost("mark-all-read")]
+        public async Task<IActionResult> MarkAllAsRead(CancellationToken cancellationToken = default)
+        {
+            var userId = GetCurrentUserId();
+
+            if (userId == null)
+                return Unauthorized();
+
+            var unreadCount = await _notificationService.MarkAllAsReadAsync(
+                userId.Value,
+                cancellationToken);
+
+            return Ok(new
+            {
+                success = true,
+                data = new
+                {
+                    unreadCount
+                }
+            });
+        }
+
         [HttpPost("test-send")]
         [AllowAnonymous]
         public async Task<IActionResult> SendTestNotification(

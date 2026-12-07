@@ -243,6 +243,171 @@ namespace SmartBin.Tests
             Assert.Equal(400, ex.StatusCode);
         }
 
+        [Fact]
+        public async Task IngestItems_ComputesPerTypeFillLevel_TriggersAlerts_AndResetsAfterService()
+        {
+            var unique = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+            int binId = await _factory.ExecuteDbAsync(async db =>
+            {
+                var bin = new SmartBin.Models.SmartBin
+                {
+                    SerialNumber = $"SN-CAP-{unique}",
+                    QRCode = $"QR-CAP-{unique}",
+                    Name = $"Capacity Test Bin {unique}",
+                    Area = "Maadi",
+                    District = "South",
+                    Latitude = 29.9602m,
+                    Longitude = 31.2569m,
+                    Status = SmartBinStatus.Available,
+                    FillLevel = 0m,
+                    CollectorId = _factory.CollectorId,
+                    LastHeartbeatAt = DateTime.UtcNow,
+                    CreatedAt = DateTime.UtcNow
+                };
+                db.SmartBins.Add(bin);
+                await db.SaveChangesAsync();
+                return bin.BinId;
+            });
+
+            int sessionId = await _factory.ExecuteDbAsync(async db =>
+            {
+                var session = new DisposalSession
+                {
+                    UserId = _factory.Citizen1Id,
+                    BinId = binId,
+                    StartTime = DateTime.UtcNow.AddSeconds(-5),
+                    Status = SessionStatus.Active,
+                    WindowExpiresAt = DateTime.UtcNow.AddMinutes(5),
+                    PointsStatus = PointsStatus.Pending
+                };
+                db.DisposalSessions.Add(session);
+                await db.SaveChangesAsync();
+                return session.SessionId;
+            });
+
+            using var deviceClient = _factory.CreateClient();
+            deviceClient.DefaultRequestHeaders.Add("X-Device-Key", "device-secret");
+
+            async Task<JsonElement> DropItemAsync(string fileName, DateTime? capturedAt = null)
+            {
+                using var form = CreateImageForm(fileName, capturedAt);
+                var resp = await deviceClient.PostAsync($"/api/v1/sessions/{sessionId}/items", form);
+                Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
+                var body = await resp.Content.ReadAsStringAsync();
+                return JsonDocument.Parse(body).RootElement.GetProperty("data").Clone();
+            }
+
+            // 1 plastic item => 5%
+            var first = await DropItemAsync("plastic.jpg");
+            Assert.Equal(5m, first.GetProperty("binFillLevel").GetDecimal());
+            Assert.Equal(SmartBinStatus.Available, first.GetProperty("binStatus").GetString());
+
+            // Total 7 plastic items => 35% (7 / 20)
+            JsonElement seventh = default;
+            for (int i = 0; i < 6; i++)
+            {
+                seventh = await DropItemAsync("plastic.jpg");
+            }
+            Assert.Equal(35m, seventh.GetProperty("binFillLevel").GetDecimal());
+            Assert.Equal(SmartBinStatus.Available, seventh.GetProperty("binStatus").GetString());
+
+            // Add 2 metal items (10%) => overall bin fill stays at MAX compartment (35% plastic)
+            JsonElement metalSecond = default;
+            for (int i = 0; i < 2; i++)
+            {
+                metalSecond = await DropItemAsync("metal_can.jpg");
+            }
+            Assert.Equal(35m, metalSecond.GetProperty("binFillLevel").GetDecimal());
+            Assert.Equal(SmartBinStatus.Available, metalSecond.GetProperty("binStatus").GetString());
+
+            using var collectorClient = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
+            var midDetailsResp = await collectorClient.GetAsync($"/api/v1/collector/bins/{binId}/details");
+            Assert.Equal(HttpStatusCode.OK, midDetailsResp.StatusCode);
+
+            using (var midDoc = JsonDocument.Parse(await midDetailsResp.Content.ReadAsStringAsync()))
+            {
+                var binData = midDoc.RootElement.GetProperty("data");
+                Assert.Equal(35m, binData.GetProperty("fillLevel").GetDecimal());
+                Assert.False(binData.GetProperty("closeToFillAlert").GetBoolean());
+                Assert.False(binData.GetProperty("overflowAlert").GetBoolean());
+
+                var compartments = binData.GetProperty("compartments").EnumerateArray().ToList();
+                Assert.Equal(5, compartments.Count);
+
+                var plastic = compartments.Single(c => c.GetProperty("wasteType").GetString() == WasteTypeNames.Plastic);
+                Assert.Equal(7, plastic.GetProperty("itemCount").GetInt32());
+                Assert.Equal(20, plastic.GetProperty("capacity").GetInt32());
+                Assert.Equal(35m, plastic.GetProperty("fillLevel").GetDecimal());
+
+                var metal = compartments.Single(c => c.GetProperty("wasteType").GetString() == WasteTypeNames.Metal);
+                Assert.Equal(2, metal.GetProperty("itemCount").GetInt32());
+                Assert.Equal(10m, metal.GetProperty("fillLevel").GetDecimal());
+
+                var paper = compartments.Single(c => c.GetProperty("wasteType").GetString() == WasteTypeNames.Paper);
+                Assert.Equal(0, paper.GetProperty("itemCount").GetInt32());
+                Assert.Equal(0m, paper.GetProperty("fillLevel").GetDecimal());
+            }
+
+            // Reach 16 plastic items (80%) => FULL_80 + collector warning notification
+            JsonElement sixteenth = default;
+            for (int i = 0; i < 9; i++)
+            {
+                sixteenth = await DropItemAsync("plastic.jpg");
+            }
+            Assert.Equal(80m, sixteenth.GetProperty("binFillLevel").GetDecimal());
+            Assert.Equal(SmartBinStatus.Full80, sixteenth.GetProperty("binStatus").GetString());
+
+            // Reach 19 plastic items (95%) => NEEDS_SERVICE_95 + collector critical alert + admin overflow notification
+            JsonElement nineteenth = default;
+            for (int i = 0; i < 3; i++)
+            {
+                nineteenth = await DropItemAsync("plastic.jpg");
+            }
+            Assert.Equal(95m, nineteenth.GetProperty("binFillLevel").GetDecimal());
+            Assert.Equal(SmartBinStatus.NeedsService95, nineteenth.GetProperty("binStatus").GetString());
+
+            var collectorAlerts = await _factory.ExecuteDbAsync(db =>
+                db.NotificationRecipients
+                    .Include(nr => nr.Notification)
+                    .Where(nr => nr.UserId == _factory.CollectorId && nr.Notification.ResourceId == binId.ToString())
+                    .Select(nr => nr.Notification.Title)
+                    .ToListAsync());
+            Assert.Contains(collectorAlerts, t => t.Contains("Bin Nearly Full", StringComparison.OrdinalIgnoreCase));
+            Assert.Contains(collectorAlerts, t => t.Contains("Critical Fill Alert", StringComparison.OrdinalIgnoreCase));
+
+            var adminOverflowAlerts = await _factory.ExecuteDbAsync(db =>
+                db.Notifications
+                    .Where(n => n.ResourceType == AdminNotificationSources.BinOverflow && n.ResourceId == binId.ToString())
+                    .ToListAsync());
+            Assert.NotEmpty(adminOverflowAlerts);
+
+            // Service resets fill to 0% and clears compartment counts for future items
+            var serviceResp = await collectorClient.PostAsync($"/api/v1/bins/{binId}/service", null);
+            Assert.Equal(HttpStatusCode.OK, serviceResp.StatusCode);
+
+            var afterServiceDetailsResp = await collectorClient.GetAsync($"/api/v1/collector/bins/{binId}/details");
+            Assert.Equal(HttpStatusCode.OK, afterServiceDetailsResp.StatusCode);
+            using (var resetDoc = JsonDocument.Parse(await afterServiceDetailsResp.Content.ReadAsStringAsync()))
+            {
+                var resetData = resetDoc.RootElement.GetProperty("data");
+                Assert.Equal(0m, resetData.GetProperty("fillLevel").GetDecimal());
+                Assert.Equal(SmartBinStatus.Available, resetData.GetProperty("status").GetString());
+                Assert.All(resetData.GetProperty("compartments").EnumerateArray(),
+                    c => Assert.Equal(0, c.GetProperty("itemCount").GetInt32()));
+            }
+
+            // Dropping 1 paper item after servicing gives 5% and leaves plastic at 0
+            var postServiceDrop = await DropItemAsync("paper.jpg", DateTime.UtcNow.AddSeconds(2));
+            Assert.Equal(5m, postServiceDrop.GetProperty("binFillLevel").GetDecimal());
+            Assert.Equal(SmartBinStatus.Available, postServiceDrop.GetProperty("binStatus").GetString());
+
+            var finalDetailsResp = await collectorClient.GetAsync($"/api/v1/collector/bins/{binId}/details");
+            using var finalDoc = JsonDocument.Parse(await finalDetailsResp.Content.ReadAsStringAsync());
+            var finalCompartments = finalDoc.RootElement.GetProperty("data").GetProperty("compartments").EnumerateArray().ToList();
+            Assert.Equal(1, finalCompartments.Single(c => c.GetProperty("wasteType").GetString() == WasteTypeNames.Paper).GetProperty("itemCount").GetInt32());
+            Assert.Equal(0, finalCompartments.Single(c => c.GetProperty("wasteType").GetString() == WasteTypeNames.Plastic).GetProperty("itemCount").GetInt32());
+        }
+
         private async Task<int> CreateSessionAsync(DateTime windowExpiresAt, string status = SessionStatus.Active)
         {
             return await _factory.ExecuteDbAsync(async db =>
@@ -262,13 +427,13 @@ namespace SmartBin.Tests
             });
         }
 
-        private static MultipartFormDataContent CreateImageForm(string fileName)
+        private static MultipartFormDataContent CreateImageForm(string fileName, DateTime? capturedAt = null)
         {
             var form = new MultipartFormDataContent();
             var bytes = new ByteArrayContent(new byte[] { 1, 2, 3, 4 });
             bytes.Headers.ContentType = new MediaTypeHeaderValue("image/jpeg");
             form.Add(bytes, "image", fileName);
-            form.Add(new StringContent(DateTime.UtcNow.ToString("O")), "capturedAt");
+            form.Add(new StringContent((capturedAt ?? DateTime.UtcNow).ToString("O")), "capturedAt");
             return form;
         }
     }

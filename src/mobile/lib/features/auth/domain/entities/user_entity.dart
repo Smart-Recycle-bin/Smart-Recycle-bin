@@ -5,6 +5,7 @@ class UserEntity {
   final String role;
   final String? phoneNumber;
   final String? profilePhotoUrl;
+  final String? district;
   final int points;
 
   const UserEntity({
@@ -14,6 +15,9 @@ class UserEntity {
     required this.role,
     this.phoneNumber,
     this.profilePhotoUrl,
+    this.district,
     this.points = 1420,
   });
+
+  bool get isCollector => role.toUpperCase() == 'OPS_COLLECTOR';
 }

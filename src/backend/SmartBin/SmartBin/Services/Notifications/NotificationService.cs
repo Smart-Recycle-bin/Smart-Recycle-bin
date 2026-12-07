@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.EntityFrameworkCore;
 using SmartBin.DTOs.Notifications;
 using SmartBin.Models;
@@ -280,6 +280,16 @@ namespace SmartBin.Services.Notifications
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return true;
+        }
+
+        public async Task<int> MarkAllAsReadAsync(
+            int userId,
+            CancellationToken cancellationToken = default)
+        {
+            return await _notificationRepository.MarkAllAsReadForUserAsync(
+                userId,
+                DateTime.UtcNow,
+                cancellationToken);
         }
 
 

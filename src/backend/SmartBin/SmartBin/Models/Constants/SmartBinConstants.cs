@@ -26,4 +26,36 @@ namespace SmartBin.Models.Constants
 
         public static readonly string[] All = { Plastic, Metal, Paper, Organic, Trash };
     }
+
+    public static class SmartBinCapacity
+    {
+        public const int ItemsPerWasteType = 20;
+        public const decimal CloseToFillPercent = 80m;
+        public const decimal OverflowPercent = 95m;
+
+        public static decimal ComputeCompartmentFillPercent(int itemCount)
+        {
+            if (itemCount <= 0)
+            {
+                return 0m;
+            }
+
+            return Math.Min(100m, Math.Round(itemCount * 100m / ItemsPerWasteType, 2));
+        }
+
+        public static string DeriveOperationalStatus(decimal fillLevel)
+        {
+            if (fillLevel >= OverflowPercent)
+            {
+                return SmartBinStatus.NeedsService95;
+            }
+
+            if (fillLevel >= CloseToFillPercent)
+            {
+                return SmartBinStatus.Full80;
+            }
+
+            return SmartBinStatus.Available;
+        }
+    }
 }

@@ -31,5 +31,7 @@ namespace SmartBin.Dtos.Bins
         public decimal ConfidenceScore { get; set; }
         public int EstimatedPoints { get; set; }
         public DateTime WindowExpiresAt { get; set; }
+        public decimal BinFillLevel { get; set; }
+        public string BinStatus { get; set; } = string.Empty;
     }
 }
