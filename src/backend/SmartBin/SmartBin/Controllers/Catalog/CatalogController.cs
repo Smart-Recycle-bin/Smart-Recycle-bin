@@ -64,29 +64,11 @@ namespace SmartBin.Controllers
 
         [HttpGet("featured")]
         [AllowAnonymous]
-        [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiResponse<List<CatalogFeaturedBannerDto>>), StatusCodes.Status200OK)]
         [SwaggerResponseExample(StatusCodes.Status200OK, SwaggerExamples.CatalogFeaturedSuccess)]
-        public IActionResult GetSpotlightBanners()
+        public async Task<IActionResult> GetSpotlightBanners(CancellationToken cancellationToken)
         {
-            var banners = new[]
-            {
-                new
-                {
-                    bannerId = "b1",
-                    title = "Metro Free Ticket On Your Next Trip",
-                    subtitle = "Enjoy a free Metro ride! Claim your free ticket on your next trip now.",
-                    imageUrl = "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=600",
-                    targetItemId = "1"
-                },
-                new
-                {
-                    bannerId = "b2",
-                    title = "Double Points on Aluminum Cans",
-                    subtitle = "Recycle aluminum cans this week and receive double wallet credits.",
-                    imageUrl = "https://images.unsplash.com/photo-1530587191325-3db32d826c18?w=600",
-                    targetItemId = "2"
-                }
-            };
+            var banners = await _catalogService.GetFeaturedBannersAsync(cancellationToken);
 
             return Ok(new
             {

@@ -8,7 +8,7 @@ export const MOCK_RECENT_SURVEYS: RecentSurveyRow[] = [
     userName: 'Omar Hassan',
     itemsSummary: '3× PET bottle',
     points: 36,
-    result: SurveyOutcome.Rejected,
+    result: SurveyOutcome.CorrectionSubmitted,
   },
   {
     sessionId: 88205,
@@ -22,7 +22,7 @@ export const MOCK_RECENT_SURVEYS: RecentSurveyRow[] = [
     userName: 'Mariam Adel',
     itemsSummary: '1× Aluminium tray',
     points: 14,
-    result: SurveyOutcome.Rejected,
+    result: SurveyOutcome.CorrectionSubmitted,
   },
   {
     sessionId: 88177,
@@ -65,7 +65,7 @@ export const MOCK_RECENT_SURVEYS: RecentSurveyRow[] = [
     userName: 'Salma Ibrahim',
     itemsSummary: '1× Cardboard, 3× Can',
     points: 32,
-    result: SurveyOutcome.Rejected, // synthetic
+    result: SurveyOutcome.CorrectionSubmitted, // synthetic
   },
 ];
 

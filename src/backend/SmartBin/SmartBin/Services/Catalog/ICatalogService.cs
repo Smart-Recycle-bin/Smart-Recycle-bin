@@ -1,4 +1,4 @@
-﻿using SmartBin.DTOs;
+using SmartBin.DTOs;
 using SmartBin.DTOs.Common;
 
 namespace SmartBin.Services
@@ -15,6 +15,9 @@ namespace SmartBin.Services
 
         Task<CatalogDetailDto> GetDetailAsync(
             int itemId,
+            CancellationToken cancellationToken = default);
+
+        Task<List<CatalogFeaturedBannerDto>> GetFeaturedBannersAsync(
             CancellationToken cancellationToken = default);
     }
 }

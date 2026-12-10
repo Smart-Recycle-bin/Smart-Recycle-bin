@@ -134,7 +134,7 @@ namespace SmartBin.Services.Wallets
                         StatusCodes.Status400BadRequest,
                         "VALIDATION_ERROR",
                         "Invalid source filter.",
-                        new[] { new { field = "source", message = "Must be session_confirm, voucher_redemption, or manual_adjustment." } });
+                        new[] { new { field = "source", message = "Must be session_award, voucher_redemption, or manual_adjustment." } });
                 }
             }
 

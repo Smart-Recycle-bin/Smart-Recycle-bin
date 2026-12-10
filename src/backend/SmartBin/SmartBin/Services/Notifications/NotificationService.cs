@@ -102,18 +102,14 @@ namespace SmartBin.Services.Notifications
                     .ToList();
 
                 // 4. Get mobile tokens only
-                var deviceTokens = new List<string>();
+                var tokens = await _deviceTokenRepository.GetActiveMobileTokensByUserIdsAsync(
+                    pushRecipientIds,
+                    cancellationToken);
 
-                foreach (var userId in pushRecipientIds)
-                {
-                    var userTokens =
-                        await _deviceTokenRepository.GetActiveMobileTokensByUserIdAsync(
-                            userId,
-                            cancellationToken);
-
-                    deviceTokens.AddRange(
-                        userTokens.Select(t => t.DeviceToken));
-                }
+                var deviceTokens = tokens
+                    .Select(t => t.DeviceToken)
+                    .Distinct()
+                    .ToList();
 
                 // 5. Send push notifications
                 if (deviceTokens.Count > 0)

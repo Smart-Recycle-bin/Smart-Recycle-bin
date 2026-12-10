@@ -340,11 +340,11 @@ describe('Ledger Component', () => {
   });
 
   it('maps ledger source types to expected badge variant and labels', () => {
-    expect(getLedgerSourceBadgeVariant(LedgerSource.SessionConfirm)).toBe('success');
+    expect(getLedgerSourceBadgeVariant(LedgerSource.SessionAward)).toBe('success');
     expect(getLedgerSourceBadgeVariant(LedgerSource.ManualAdjustment)).toBe('warning');
     expect(getLedgerSourceBadgeVariant(LedgerSource.VoucherRedemption)).toBe('neutral');
 
-    expect(getLedgerSourceLabel(LedgerSource.SessionConfirm)).toBe('Disposal credit');
+    expect(getLedgerSourceLabel(LedgerSource.SessionAward)).toBe('Disposal credit');
     expect(getLedgerSourceLabel(LedgerSource.ManualAdjustment)).toBe('Manual adjustment');
     expect(getLedgerSourceLabel(LedgerSource.VoucherRedemption)).toBe('Redemption debit');
   });

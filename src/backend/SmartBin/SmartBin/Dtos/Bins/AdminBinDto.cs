@@ -62,7 +62,7 @@ namespace SmartBin.Dtos.Bins
         public int LabelledImages { get; set; }
         public int PendingReviews { get; set; }
         public int ReviewedReports { get; set; }
-        public int ImagesUntilNextRetraining { get; set; }
-        public int NextRetrainingThreshold { get; set; }
+        public int? ImagesUntilNextRetraining { get; set; }
+        public int? NextRetrainingThreshold { get; set; }
     }
 }

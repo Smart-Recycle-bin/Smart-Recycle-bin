@@ -335,7 +335,7 @@ namespace SmartBin.Context.Seeding
                 "Get 500MB high-speed internet voucher redeemable via Vodafone app.",
                 pointsCost: 500,
                 stockQuantity: 100,
-                voucherCodeType: "qr",
+                voucherCodeType: VoucherCodeTypes.Qr,
                 imageUrl: demoImages["reward-vodafone"],
                 validFrom: now.AddDays(-30),
                 validUntil: now.AddDays(330),
@@ -350,7 +350,7 @@ namespace SmartBin.Context.Seeding
                 "Digital shopping voucher valid at all Carrefour stores across Egypt.",
                 pointsCost: 1000,
                 stockQuantity: 50,
-                voucherCodeType: "qr",
+                voucherCodeType: VoucherCodeTypes.Qr,
                 imageUrl: demoImages["reward-carrefour"],
                 validFrom: now.AddDays(-30),
                 validUntil: now.AddDays(330),
@@ -365,7 +365,7 @@ namespace SmartBin.Context.Seeding
                 "One free single-trip ticket for Cairo Metro lines 1, 2, or 3.",
                 pointsCost: 200,
                 stockQuantity: 200,
-                voucherCodeType: "text",
+                voucherCodeType: VoucherCodeTypes.Code,
                 imageUrl: demoImages["reward-metro"],
                 validFrom: now.AddDays(-30),
                 validUntil: now.AddDays(330),
@@ -380,7 +380,7 @@ namespace SmartBin.Context.Seeding
                 "Grocery discount code currently awaiting restock.",
                 pointsCost: 2500,
                 stockQuantity: 0,
-                voucherCodeType: "qr",
+                voucherCodeType: VoucherCodeTypes.Qr,
                 imageUrl: demoImages["reward-spinneys"],
                 validFrom: now.AddDays(-20),
                 validUntil: now.AddDays(180),
@@ -395,7 +395,7 @@ namespace SmartBin.Context.Seeding
                 "Promotional campaign reward archived after campaign close.",
                 pointsCost: 750,
                 stockQuantity: 15,
-                voucherCodeType: "text",
+                voucherCodeType: VoucherCodeTypes.Code,
                 imageUrl: demoImages["reward-bottle"],
                 validFrom: now.AddDays(-120),
                 validUntil: now.AddDays(-15),
@@ -835,6 +835,13 @@ namespace SmartBin.Context.Seeding
 
             if (existing != null)
             {
+                if (string.Equals(existing.VoucherCodeType, "text", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(existing.VoucherCodeType, voucherCodeType, StringComparison.OrdinalIgnoreCase))
+                {
+                    existing.VoucherCodeType = voucherCodeType;
+                    await context.SaveChangesAsync(cancellationToken);
+                }
+
                 return existing;
             }
 

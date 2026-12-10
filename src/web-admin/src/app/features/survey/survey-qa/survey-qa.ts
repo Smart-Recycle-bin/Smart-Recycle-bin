@@ -173,7 +173,7 @@ export class SurveyQa implements OnInit {
   readonly averageAiRatingDescription = computed(() => {
     const rating = this.kpis()?.averageAiRating;
     return rating !== null && rating !== undefined
-      ? ''
+      ? 'Based on rated correction surveys'
       : 'Not captured on confirmed surveys';
   });
 
@@ -280,11 +280,17 @@ export class SurveyQa implements OnInit {
 
   readonly getRowId = (row: RecentSurveyRow): string => String(row.sessionId);
 
-  getResultBadgeVariant(outcome: SurveyOutcome): BadgeVariant {
-    return SURVEY_BADGE_VARIANTS[outcome] ?? 'neutral';
+  getResultBadgeVariant(outcome: SurveyOutcome | string): BadgeVariant {
+    if (outcome === 'rejected') {
+      return SURVEY_BADGE_VARIANTS[SurveyOutcome.CorrectionSubmitted];
+    }
+    return SURVEY_BADGE_VARIANTS[outcome as SurveyOutcome] ?? 'neutral';
   }
 
   getOutcomeLabel(outcome: SurveyOutcome | string): string {
+    if (outcome === 'rejected') {
+      return this.outcomeLabels[SurveyOutcome.CorrectionSubmitted];
+    }
     return this.outcomeLabels[outcome as SurveyOutcome] ?? outcome;
   }
 }

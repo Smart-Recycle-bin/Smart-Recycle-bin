@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.FileProviders;
+using SmartBin.Common;
 using SmartBin.Context;
 using SmartBin.Context.Seeding;
 using SmartBin.DependencyInjection;
@@ -12,6 +13,8 @@ namespace SmartBin
     {
         public static async Task Main(string[] args)
         {
+            DotEnvLoader.LoadIfPresent(args);
+
             var builder = WebApplication.CreateBuilder(args);
             FirebaseInitializer.Initialize(builder.Configuration);
 

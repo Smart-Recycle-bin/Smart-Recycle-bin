@@ -8,7 +8,11 @@ namespace SmartBin.Configurations
     {
         public void Configure(EntityTypeBuilder<Wallet> builder)
         {
-            builder.ToTable("WALLET");
+            builder.ToTable("WALLET", tb =>
+            {
+                tb.HasCheckConstraint("CK_WALLET_AvailablePoints_NonNegative", "[AvailablePoints] >= 0");
+                tb.HasCheckConstraint("CK_WALLET_LifetimeEarnedPoints_NonNegative", "[LifetimeEarnedPoints] >= 0");
+            });
 
             builder.HasKey(w => w.WalletId);
 
@@ -55,6 +59,9 @@ namespace SmartBin.Configurations
             builder.HasIndex(lt => lt.SessionId)
                 .IsUnique()
                 .HasFilter("[SessionId] IS NOT NULL");
+            builder.HasIndex(lt => lt.VoucherId)
+                .IsUnique()
+                .HasFilter("[VoucherId] IS NOT NULL");
             builder.HasIndex(lt => new { lt.WalletId, lt.CreatedAt, lt.TransactionId });
 
             builder.HasOne(lt => lt.Wallet)

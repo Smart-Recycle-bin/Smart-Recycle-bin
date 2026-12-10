@@ -1,4 +1,4 @@
-﻿using SmartBin.Dtos.Bins;
+using SmartBin.Dtos.Bins;
 using SmartBin.Models.Constants;
 using SmartBin.Repositories.Inspections;
 using SmartBin.Services.Bins;
@@ -23,8 +23,9 @@ namespace SmartBin.Services.Inspections
                 LabelledImages = summary.ReviewedCount,
                 PendingReviews = summary.PendingReviewCount,
                 ReviewedReports = summary.ReviewedCount,
-                ImagesUntilNextRetraining = Math.Max(0, CatalogSettings.RetrainingThreshold - summary.ReviewedCount),
-                NextRetrainingThreshold = CatalogSettings.RetrainingThreshold
+                // No external ML training pipeline or threshold is connected yet.
+                ImagesUntilNextRetraining = null,
+                NextRetrainingThreshold = null
             };
         }
     }

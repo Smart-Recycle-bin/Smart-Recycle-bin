@@ -1,4 +1,4 @@
-﻿
+
 using SmartBin.Models;
 
 namespace SmartBin.Repositories.Notifications
@@ -23,6 +23,10 @@ namespace SmartBin.Repositories.Notifications
             CancellationToken cancellationToken = default);
         Task<List<UserDeviceToken>> GetActiveMobileTokensByUserIdAsync(
             int userId,
+            CancellationToken cancellationToken = default);
+
+        Task<List<UserDeviceToken>> GetActiveMobileTokensByUserIdsAsync(
+            IReadOnlyCollection<int> userIds,
             CancellationToken cancellationToken = default);
     }
 }

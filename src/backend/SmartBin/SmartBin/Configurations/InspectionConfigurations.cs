@@ -12,6 +12,11 @@ namespace SmartBin.Configurations
             builder.ToTable("INSPECTION_REPORT");
             builder.HasKey(r => r.ReportId);
 
+            builder.Property(r => r.PredictedConfidence).HasColumnType("decimal(5, 4)");
+            builder.Property(r => r.ImageUrl).HasMaxLength(500);
+            builder.Property(r => r.ReviewDecision).HasMaxLength(30);
+            builder.Property(r => r.AdminJustification).HasMaxLength(500);
+
             builder.Property(r => r.Status)
                 .IsRequired()
                 .HasMaxLength(30)

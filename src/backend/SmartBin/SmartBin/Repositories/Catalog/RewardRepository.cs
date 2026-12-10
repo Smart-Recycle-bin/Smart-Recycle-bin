@@ -189,6 +189,30 @@ namespace SmartBin.Repositories
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<List<Reward>> GetFeaturedCatalogRewardsAsync(
+            int maxCount,
+            DateTime now,
+            CancellationToken cancellationToken = default)
+        {
+            if (maxCount <= 0)
+            {
+                return new List<Reward>();
+            }
+
+            return await _context.Rewards
+                .AsNoTracking()
+                .Include(r => r.Category)
+                .Where(r => r.IsActive
+                         && r.Category.IsActive
+                         && r.StockQuantity > 0
+                         && (r.ValidFrom == null || r.ValidFrom <= now)
+                         && (r.ValidUntil == null || r.ValidUntil >= now))
+                .OrderByDescending(r => r.CreatedAt)
+                .ThenBy(r => r.RewardId)
+                .Take(maxCount)
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<Reward?> GetActiveRewardWithCategoryAsync(
             int rewardId,
             DateTime now,

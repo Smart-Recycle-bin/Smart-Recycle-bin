@@ -8,6 +8,7 @@ namespace SmartBin.Configurations
     {
         public void Configure(EntityTypeBuilder<SupportTicket> builder)
         {
+            builder.ToTable("SUPPORT_TICKET");
             builder.HasKey(t => t.SupportTicketId);
 
             builder.Property(t => t.TicketCode)

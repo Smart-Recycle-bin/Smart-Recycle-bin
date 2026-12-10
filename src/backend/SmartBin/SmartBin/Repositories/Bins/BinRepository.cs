@@ -68,6 +68,64 @@ namespace SmartBin.Repositories.Bins
                 .ToListAsync(cancellationToken);
         }
 
+        public async Task<List<Models.SmartBin>> GetNearbyCandidateBinsAsync(
+            decimal? minLat,
+            decimal? maxLat,
+            decimal? minLng,
+            decimal? maxLng,
+            CancellationToken cancellationToken = default)
+        {
+            var query = _context.SmartBins.AsNoTracking();
+
+            if (minLat.HasValue && maxLat.HasValue)
+            {
+                var latLow = minLat.Value;
+                var latHigh = maxLat.Value;
+
+                if (minLng.HasValue && maxLng.HasValue)
+                {
+                    var lngLow = minLng.Value;
+                    var lngHigh = maxLng.Value;
+                    query = query.Where(b =>
+                        b.Latitude == null ||
+                        b.Longitude == null ||
+                        (b.Latitude >= latLow && b.Latitude <= latHigh &&
+                         b.Longitude >= lngLow && b.Longitude <= lngHigh));
+                }
+                else
+                {
+                    query = query.Where(b =>
+                        b.Latitude == null ||
+                        b.Longitude == null ||
+                        (b.Latitude >= latLow && b.Latitude <= latHigh));
+                }
+            }
+
+            return await query.ToListAsync(cancellationToken);
+        }
+
+        public async Task<List<Models.SmartBin>> SearchBinsForCitizenAsync(
+            string normalizedQuery,
+            int? maxItemsWhenUnordered,
+            CancellationToken cancellationToken = default)
+        {
+            var query = _context.SmartBins
+                .AsNoTracking()
+                .Where(b =>
+                    (b.District != null && b.District.ToLower().Contains(normalizedQuery)) ||
+                    b.SerialNumber.ToLower().Contains(normalizedQuery) ||
+                    b.BinId.ToString().Contains(normalizedQuery));
+
+            if (maxItemsWhenUnordered.HasValue)
+            {
+                query = query
+                    .OrderBy(b => b.BinId)
+                    .Take(maxItemsWhenUnordered.Value);
+            }
+
+            return await query.ToListAsync(cancellationToken);
+        }
+
         public async Task<List<Models.SmartBin>> GetByCollectorIdAsync(
             int collectorId,
             int maxItems,
@@ -500,23 +558,22 @@ namespace SmartBin.Repositories.Bins
                 .Select(b => new { b.BinId, b.Name, b.District })
                 .ToListAsync(cancellationToken);
 
-            var transitioned = new List<(int BinId, string? Name, string? District)>();
-            foreach (var candidate in candidates)
+            if (candidates.Count == 0)
             {
-                var updated = await _context.SmartBins
-                    .Where(b => b.BinId == candidate.BinId &&
-                                b.Status != SmartBinStatus.Offline &&
-                                b.LastHeartbeatAt.HasValue &&
-                                b.LastHeartbeatAt < threshold)
-                    .ExecuteUpdateAsync(s => s.SetProperty(b => b.Status, SmartBinStatus.Offline), cancellationToken);
-
-                if (updated > 0)
-                {
-                    transitioned.Add((candidate.BinId, candidate.Name, candidate.District));
-                }
+                return new List<(int BinId, string? Name, string? District)>();
             }
 
-            return transitioned;
+            var candidateIds = candidates.Select(c => c.BinId).ToList();
+            await _context.SmartBins
+                .Where(b => candidateIds.Contains(b.BinId) &&
+                            b.Status != SmartBinStatus.Offline &&
+                            b.LastHeartbeatAt.HasValue &&
+                            b.LastHeartbeatAt < threshold)
+                .ExecuteUpdateAsync(s => s.SetProperty(b => b.Status, SmartBinStatus.Offline), cancellationToken);
+
+            return candidates
+                .Select(c => (c.BinId, c.Name, c.District))
+                .ToList();
         }
     }
 }

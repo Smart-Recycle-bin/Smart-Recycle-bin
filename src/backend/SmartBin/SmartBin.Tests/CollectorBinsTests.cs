@@ -336,7 +336,6 @@ namespace SmartBin.Tests
             await AssignBinAsync(binId, _factory.CollectorId);
 
             using var client = _factory.CreateAuthorizedClient(_factory.CollectorId, "OPS_COLLECTOR");
-            var before = DateTime.UtcNow;
             var response = await client.GetAsync($"/api/v1/collector/bins/{binId}");
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -357,8 +356,8 @@ namespace SmartBin.Tests
             Assert.Equal(82m, data.GetProperty("fillLevel").GetDecimal());
             Assert.False(data.GetProperty("overflowAlert").GetBoolean());
 
-            var predictedFullAt = data.GetProperty("predictedFullAt").GetDateTime().ToUniversalTime();
-            Assert.True(predictedFullAt > before, "predictedFullAt must be in the future.");
+            // No historical fill-rate telemetry or prediction model exists; contract returns null until real data exists.
+            Assert.Equal(JsonValueKind.Null, data.GetProperty("predictedFullAt").ValueKind);
         }
 
         [Fact]
@@ -620,6 +619,41 @@ namespace SmartBin.Tests
                 bin.AssignedAt = collectorId.HasValue ? DateTime.UtcNow : null;
                 await db.SaveChangesAsync();
             });
+        }
+
+        [Fact]
+        public async Task Perf01AndLedgerContract_SpatialSearchLeaderboardBadgesAndLedgerSources_Succeed()
+        {
+            await SetBinLocationAsync(_factory.Full80BinId, 30.0444m, 31.2357m);
+
+            using var citizenClient = _factory.CreateAuthorizedClient(_factory.Citizen1Id, "USER_CITIZEN");
+            using var adminClient = _factory.CreateAuthorizedClient(_factory.AdminId, "SYS_ADMIN");
+
+            var nearbyResp = await citizenClient.GetAsync("/api/v1/bins?lat=30.0444&lng=31.2357&radiusKm=5");
+            Assert.Equal(HttpStatusCode.OK, nearbyResp.StatusCode);
+
+            var searchGeoResp = await citizenClient.GetAsync($"/api/v1/bins/search?query={_factory.Full80BinId}&lat=30.0444&lng=31.2357");
+            Assert.Equal(HttpStatusCode.OK, searchGeoResp.StatusCode);
+            using (var searchDoc = JsonDocument.Parse(await searchGeoResp.Content.ReadAsStringAsync()))
+            {
+                Assert.Contains(searchDoc.RootElement.GetProperty("data").EnumerateArray(),
+                    b => b.GetProperty("binId").GetInt32() == _factory.Full80BinId);
+            }
+
+            var searchNoGeoResp = await citizenClient.GetAsync($"/api/v1/bins/search?query={_factory.Full80BinId}");
+            Assert.Equal(HttpStatusCode.OK, searchNoGeoResp.StatusCode);
+
+            var leaderboardResp = await adminClient.GetAsync("/api/v1/leaderboard?scope=all-time&sortBy=displayName&sortDir=asc");
+            Assert.Equal(HttpStatusCode.OK, leaderboardResp.StatusCode);
+
+            var badgesResp = await adminClient.GetAsync("/api/v1/admin/badges");
+            Assert.Equal(HttpStatusCode.OK, badgesResp.StatusCode);
+
+            var ledgerCanonicalResp = await adminClient.GetAsync("/api/v1/admin/ledger?source=session_award");
+            Assert.Equal(HttpStatusCode.OK, ledgerCanonicalResp.StatusCode);
+
+            var ledgerAliasResp = await adminClient.GetAsync("/api/v1/admin/ledger?source=session_confirm");
+            Assert.Equal(HttpStatusCode.OK, ledgerAliasResp.StatusCode);
         }
 
         private async Task AssertBinUntouchedAsync(int binId, decimal expectedFill, string expectedStatus)
