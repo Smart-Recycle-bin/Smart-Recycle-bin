@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.EntityFrameworkCore;
 using SmartBin.Context;
 using SmartBin.Models;

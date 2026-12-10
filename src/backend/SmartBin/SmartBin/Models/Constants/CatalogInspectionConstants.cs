@@ -1,4 +1,4 @@
-﻿namespace SmartBin.Models.Constants
+namespace SmartBin.Models.Constants
 {
     public static class RoleNames
     {

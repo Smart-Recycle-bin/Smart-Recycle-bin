@@ -1,4 +1,4 @@
-﻿using SmartBin.Common;
+using SmartBin.Common;
 using SmartBin.DTOs;
 using SmartBin.DTOs.Common;
 using SmartBin.Repositories;

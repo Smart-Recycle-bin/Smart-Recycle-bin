@@ -1,4 +1,4 @@
-﻿using SmartBin.Dtos.Bins;
+using SmartBin.Dtos.Bins;
 using SmartBin.Models.Constants;
 using SmartBin.Repositories.Inspections;
 using SmartBin.Services.Bins;

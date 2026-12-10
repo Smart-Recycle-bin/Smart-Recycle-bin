@@ -1,4 +1,4 @@
-﻿
+
 using SmartBin.Models;
 
 namespace SmartBin.Repositories.Notifications

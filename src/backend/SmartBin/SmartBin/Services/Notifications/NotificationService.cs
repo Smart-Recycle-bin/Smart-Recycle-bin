@@ -1,4 +1,4 @@
-﻿
+
 using Microsoft.EntityFrameworkCore;
 using SmartBin.DTOs.Notifications;
 using SmartBin.Models;

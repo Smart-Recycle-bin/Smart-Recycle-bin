@@ -1,4 +1,4 @@
-﻿namespace SmartBin.DTOs
+namespace SmartBin.DTOs
 {
     public class CatalogCardDto
     {

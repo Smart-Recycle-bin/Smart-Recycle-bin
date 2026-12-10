@@ -1,4 +1,4 @@
-﻿using SmartBin.DTOs;
+using SmartBin.DTOs;
 using SmartBin.DTOs.Common;
 
 namespace SmartBin.Services
