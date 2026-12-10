@@ -7,9 +7,10 @@ class ApiClient {
   static const _publicAuthSegments = <String>[
     '/auth/login',
     '/auth/register',
+    '/auth/refresh',
     '/auth/refresh-token',
     '/auth/verify-email',
-    '/auth/resend-otp',
+    '/auth/resend-verification-otp',
     '/auth/forgot-password',
     '/auth/verify-reset-otp',
     '/auth/reset-password',

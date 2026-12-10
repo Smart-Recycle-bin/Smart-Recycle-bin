@@ -27,5 +27,6 @@ namespace SmartBin.Services.Bins
     {
         Task<IngestItemResponseDto> IngestItemAsync(int sessionId, IngestItemRequestDto request, string? deviceKey);
         Task<IngestItemResponseDto> IngestItemByBinAsync(string binIdentifier, IngestBinItemRequestDto request, string? deviceKey);
+        Task<BinHeartbeatResponseDto> RecordHeartbeatAsync(string binIdentifier, BinHeartbeatRequestDto? request, string? deviceKey);
     }
 }

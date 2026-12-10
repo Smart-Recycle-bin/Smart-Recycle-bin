@@ -75,12 +75,27 @@ class BinsRemoteDataSourceImpl implements BinsRemoteDataSource {
 
   @override
   Future<BinModel> getBinDetails(String binId) async {
-    // Note: E61 (Bin Details) is reserved for admin dashboard;
-    // mobile relies on the loaded list of nearby bins.
-    final all = MockData.getBins();
-    return all.firstWhere(
-      (b) => b.binId == binId,
-      orElse: () => all.first,
-    );
+    if (AppConfig.useMockData) {
+      await Future.delayed(const Duration(milliseconds: AppConfig.mockLatencyMs));
+      final all = MockData.getBins();
+      return all.firstWhere(
+        (b) => b.binId == binId,
+        orElse: () => all.first,
+      );
+    }
+
+    try {
+      final response = await apiClient.dio.get(ApiEndpoints.binDetails(binId));
+      if (response.data is Map && response.data['success'] == true) {
+        return BinModel.fromJson(
+          Map<String, dynamic>.from(response.data['data'] as Map),
+        );
+      }
+      throw Exception(
+        response.data['error']?['message'] ?? 'Failed to load bin details.',
+      );
+    } on DioException catch (e) {
+      throw Exception(extractDioErrorMessage(e, 'Failed to load bin details.'));
+    }
   }
 }

@@ -66,6 +66,48 @@ namespace SmartBin.Services.Bins
             return await IngestForSessionCoreAsync(activeSession, imageFile, request.CapturedAt ?? DateTime.UtcNow);
         }
 
+        public async Task<BinHeartbeatResponseDto> RecordHeartbeatAsync(
+            string binIdentifier,
+            BinHeartbeatRequestDto? request,
+            string? deviceKey)
+        {
+            ValidateDeviceKeyIfConfigured(deviceKey);
+
+            var bin = await _binRepository.GetByIdentifierAsync(binIdentifier);
+            if (bin == null)
+            {
+                throw new ApiException(404, "BIN_NOT_FOUND", "Bin not found.");
+            }
+
+            if (request?.FillLevel is decimal requestedFill && (requestedFill < 0m || requestedFill > 100m))
+            {
+                throw new ApiException(400, "VALIDATION_ERROR", "fillLevel must be between 0 and 100.");
+            }
+
+            var previousFillLevel = bin.FillLevel;
+            if (request?.FillLevel is decimal validFill)
+            {
+                bin.FillLevel = decimal.Round(validFill, 2);
+            }
+
+            var heartbeatAt = DateTime.UtcNow;
+            bin.Status = SmartBinCapacity.DeriveOperationalStatus(bin.FillLevel);
+            bin.LastHeartbeatAt = heartbeatAt;
+
+            _binRepository.Update(bin);
+            await _unitOfWork.SaveChangesAsync();
+
+            await NotifyThresholdCrossingsAsync(bin, previousFillLevel, bin.FillLevel);
+
+            return new BinHeartbeatResponseDto
+            {
+                BinId = bin.BinId,
+                Status = bin.Status,
+                FillLevel = bin.FillLevel,
+                LastHeartbeatAt = heartbeatAt
+            };
+        }
+
         private void ValidateDeviceKeyIfConfigured(string? deviceKey)
         {
             var expectedKey = _configuration["DeviceIngestion:ApiKey"];

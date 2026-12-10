@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 // Core
 import 'core/config/app_config.dart';
@@ -111,8 +110,7 @@ void main() async {
     'FCM Token obtained: ${fcmToken != null}',
   );
 
-  final sharedPrefs = await SharedPreferences.getInstance();
-  final tokenStorage = TokenStorage(sharedPrefs);
+  final tokenStorage = await TokenStorage.init();
   final navigatorKey = GlobalKey<NavigatorState>();
   final messengerKey = GlobalKey<ScaffoldMessengerState>();
   final apiClient = ApiClient(

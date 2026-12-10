@@ -12,7 +12,8 @@ abstract class AuthRemoteDataSource {
   Future<bool> resendVerificationOtp(String email);
   Future<bool> sendPasswordResetOtp(String email);
   Future<bool> verifyResetOtp(String email, String otp);
-  Future<void> logout();
+  Future<bool> resetPassword(String email, String otp, String newPassword);
+  Future<void> logout({String? refreshToken});
 }
 
 class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
@@ -169,13 +170,53 @@ class AuthRemoteDataSourceImpl implements AuthRemoteDataSource {
   }
 
   @override
-  Future<void> logout() async {
+  Future<bool> resetPassword(
+    String email,
+    String otp,
+    String newPassword,
+  ) async {
+    if (AppConfig.useMockData) {
+      await Future.delayed(const Duration(milliseconds: AppConfig.mockLatencyMs));
+      return true;
+    }
+
+    try {
+      final response = await apiClient.dio.post(
+        ApiEndpoints.resetPassword,
+        data: {
+          'email': email.trim(),
+          'otp': otp.trim(),
+          'newPassword': newPassword,
+        },
+      );
+      if (response.data['success'] == true) {
+        return true;
+      }
+      throw Exception(
+        _extractErrorMessage(response.data, 'Failed to reset password'),
+      );
+    } on DioException catch (e) {
+      throw Exception(
+        _extractErrorMessage(
+          e.response?.data,
+          e.message ?? 'Failed to reset password',
+        ),
+      );
+    }
+  }
+
+  @override
+  Future<void> logout({String? refreshToken}) async {
     if (AppConfig.useMockData) {
       return;
     }
 
     try {
-      await apiClient.dio.post(ApiEndpoints.logout);
+      final hasRefresh = refreshToken != null && refreshToken.isNotEmpty;
+      await apiClient.dio.post(
+        ApiEndpoints.logout,
+        data: hasRefresh ? {'refreshToken': refreshToken} : null,
+      );
     } catch (_) {}
   }
 }

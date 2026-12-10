@@ -52,7 +52,9 @@ namespace SmartBin.Configurations
             builder.Property(lt => lt.ReasonNote).HasMaxLength(500);
             builder.Property(lt => lt.CreatedAt).IsRequired();
 
-            builder.HasIndex(lt => lt.SessionId).IsUnique();
+            builder.HasIndex(lt => lt.SessionId)
+                .IsUnique()
+                .HasFilter("[SessionId] IS NOT NULL");
             builder.HasIndex(lt => new { lt.WalletId, lt.CreatedAt, lt.TransactionId });
 
             builder.HasOne(lt => lt.Wallet)

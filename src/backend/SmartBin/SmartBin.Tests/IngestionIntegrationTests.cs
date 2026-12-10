@@ -408,6 +408,78 @@ namespace SmartBin.Tests
             Assert.Equal(0, finalCompartments.Single(c => c.GetProperty("wasteType").GetString() == WasteTypeNames.Plastic).GetProperty("itemCount").GetInt32());
         }
 
+        [Fact]
+        public async Task RecordHeartbeat_RestoresOfflineBin_PreservesOrUpdatesFillLevel_AndRejectsCitizenJwt()
+        {
+            var unique = Guid.NewGuid().ToString("N")[..8].ToUpperInvariant();
+            string qrCode = $"QR-HB-{unique}";
+            int binId = await _factory.ExecuteDbAsync(async db =>
+            {
+                var bin = new SmartBin.Models.SmartBin
+                {
+                    SerialNumber = $"SN-HB-{unique}",
+                    QRCode = qrCode,
+                    Name = $"Heartbeat Bin {unique}",
+                    Area = "Zamalek",
+                    District = "Central",
+                    Latitude = 30.0609m,
+                    Longitude = 31.2197m,
+                    Status = SmartBinStatus.Offline,
+                    FillLevel = 35m,
+                    CollectorId = _factory.CollectorId,
+                    LastHeartbeatAt = DateTime.UtcNow.AddMinutes(-15),
+                    CreatedAt = DateTime.UtcNow
+                };
+                db.SmartBins.Add(bin);
+                await db.SaveChangesAsync();
+                return bin.BinId;
+            });
+
+            // Citizen JWT must be rejected
+            using var citizenClient = _factory.CreateAuthorizedClient(_factory.Citizen1Id);
+            var citizenResp = await citizenClient.PostAsync($"/api/v1/bins/{qrCode}/heartbeat", null);
+            Assert.Equal(HttpStatusCode.Unauthorized, citizenResp.StatusCode);
+
+            // Device heartbeat without fillLevel restores OFFLINE -> AVAILABLE while preserving 35% item-based fill
+            using var deviceClient = _factory.CreateClient();
+            deviceClient.DefaultRequestHeaders.Add("X-Device-Key", "device-secret");
+
+            var keepaliveResp = await deviceClient.PostAsync($"/api/v1/bins/{qrCode}/heartbeat", null);
+            Assert.Equal(HttpStatusCode.OK, keepaliveResp.StatusCode);
+            using (var keepDoc = JsonDocument.Parse(await keepaliveResp.Content.ReadAsStringAsync()))
+            {
+                var data = keepDoc.RootElement.GetProperty("data");
+                Assert.Equal(binId, data.GetProperty("binId").GetInt32());
+                Assert.Equal(35m, data.GetProperty("fillLevel").GetDecimal());
+                Assert.Equal(SmartBinStatus.Available, data.GetProperty("status").GetString());
+            }
+
+            // Heartbeat with sensor fillLevel=85 transitions to FULL_80 and notifies collector
+            var thresholdResp = await deviceClient.PostAsJsonAsync($"/api/v1/bins/{binId}/heartbeat", new
+            {
+                fillLevel = 85m,
+                capturedAt = DateTime.UtcNow
+            });
+            Assert.Equal(HttpStatusCode.OK, thresholdResp.StatusCode);
+            using (var thrDoc = JsonDocument.Parse(await thresholdResp.Content.ReadAsStringAsync()))
+            {
+                var data = thrDoc.RootElement.GetProperty("data");
+                Assert.Equal(85m, data.GetProperty("fillLevel").GetDecimal());
+                Assert.Equal(SmartBinStatus.Full80, data.GetProperty("status").GetString());
+            }
+
+            var alerts = await _factory.ExecuteDbAsync(db =>
+                db.NotificationRecipients
+                    .Include(nr => nr.Notification)
+                    .Where(nr => nr.UserId == _factory.CollectorId && nr.Notification.ResourceId == binId.ToString())
+                    .Select(nr => nr.Notification.Title)
+                    .ToListAsync());
+            Assert.Contains(alerts, t => t.Contains("Bin Nearly Full", StringComparison.OrdinalIgnoreCase));
+
+            var missingResp = await deviceClient.PostAsync("/api/v1/bins/99999999/heartbeat", null);
+            Assert.Equal(HttpStatusCode.NotFound, missingResp.StatusCode);
+        }
+
         private async Task<int> CreateSessionAsync(DateTime windowExpiresAt, string status = SessionStatus.Active)
         {
             return await _factory.ExecuteDbAsync(async db =>

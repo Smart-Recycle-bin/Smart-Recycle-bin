@@ -15,7 +15,6 @@ class ApiEndpoints {
   static const String forgotPassword = '/auth/forgot-password';
   static const String verifyResetOtp = '/auth/verify-reset-otp';
   static const String resetPassword = '/auth/reset-password';
-  static const String changePassword = '/auth/password';
   static const String refreshToken = '/auth/refresh-token';
 
   // Device Tokens (FCM)
@@ -52,7 +51,6 @@ class ApiEndpoints {
   static String getSessionSurvey(String sessionId) => '/sessions/$sessionId/survey';
   static String submitSurvey(String surveyId) => '/surveys/$surveyId/submit';
   static String confirmSurvey(String sessionId) => '/sessions/$sessionId/survey/confirm';
-  static String rejectSurvey(String sessionId) => '/sessions/$sessionId/survey/reject';
 
   // 5. Wallet & Financial Ledger
   static const String walletBalance = '/wallet/balance';
@@ -67,7 +65,6 @@ class ApiEndpoints {
   static String redeemReward(String itemId) => '/catalog/$itemId/redemptions';
   static const String myVouchers = '/vouchers';
 
-  // 7. Support & Legal
+  // 7. Support
   static const String submitSupportTicket = '/support/tickets';
-  static String legalDoc(String documentKey) => '/legal/$documentKey';
 }

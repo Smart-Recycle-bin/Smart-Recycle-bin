@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using SmartBin.Common.Swagger;
 using SmartBin.Dtos.Bins;
 using SmartBin.DTOs.Common;
@@ -88,6 +89,39 @@ namespace SmartBin.Controllers
             {
                 var result = await _ingestionService.IngestItemByBinAsync(binId, request, deviceKey);
                 return StatusCode(201, new
+                {
+                    success = true,
+                    data = result
+                });
+            }
+            catch (ApiException ex)
+            {
+                return ErrorResult(ex);
+            }
+        }
+
+        /// <summary>
+        /// IoT Bin Heartbeat — Updates LastHeartbeatAt and brings an OFFLINE bin back online
+        /// </summary>
+        [HttpPost("/api/v1/bins/{binId}/heartbeat")]
+        [ProducesResponseType(typeof(ApiResponse<BinHeartbeatResponseDto>), StatusCodes.Status200OK)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
+        [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status404NotFound)]
+        public async Task<IActionResult> RecordBinHeartbeat(
+            [FromRoute] string binId,
+            [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] BinHeartbeatRequestDto? request,
+            [FromHeader(Name = "X-Device-Key")] string? deviceKey)
+        {
+            if (IsCitizenJwt())
+            {
+                return RejectCitizenJwt();
+            }
+
+            try
+            {
+                var result = await _ingestionService.RecordHeartbeatAsync(binId, request, deviceKey);
+                return Ok(new
                 {
                     success = true,
                     data = result

@@ -187,5 +187,54 @@ namespace SmartBin.Tests
             Assert.Equal(20, wallet.AvailablePoints);
             Assert.Equal(200, wallet.LifetimeEarnedPoints);
         }
+
+        [Fact]
+        public async Task LedgerTransaction_SessionIdUniqueIndex_AllowsMultipleNullVoucherAndAdjustmentRows()
+        {
+            var filter = await _factory.ExecuteDbAsync(db =>
+            {
+                var entity = db.Model.FindEntityType(typeof(LedgerTransaction));
+                var sessionIndex = entity?.GetIndexes()
+                    .FirstOrDefault(i => i.Properties.Any(p => p.Name == nameof(LedgerTransaction.SessionId)) && i.IsUnique);
+                return Task.FromResult(sessionIndex?.GetFilter());
+            });
+            Assert.Equal("[SessionId] IS NOT NULL", filter);
+
+            await _factory.ExecuteDbAsync(async db =>
+            {
+                var wallet = await db.Wallets.FirstAsync(w => w.UserId == _factory.Citizen1Id);
+                wallet.AvailablePoints = 500;
+                wallet.LifetimeEarnedPoints = 500;
+
+                db.LedgerTransactions.AddRange(
+                    new LedgerTransaction
+                    {
+                        WalletId = wallet.WalletId,
+                        SessionId = null,
+                        VoucherId = 1001,
+                        TransactionType = LedgerTransactionType.Debit,
+                        PointsDelta = -50,
+                        RunningBalance = 450,
+                        Source = LedgerSource.VoucherRedemption,
+                        CreatedAt = DateTime.UtcNow.AddMinutes(-2)
+                    },
+                    new LedgerTransaction
+                    {
+                        WalletId = wallet.WalletId,
+                        SessionId = null,
+                        VoucherId = 1002,
+                        TransactionType = LedgerTransactionType.Debit,
+                        PointsDelta = -25,
+                        RunningBalance = 425,
+                        Source = LedgerSource.VoucherRedemption,
+                        CreatedAt = DateTime.UtcNow.AddMinutes(-1)
+                    });
+                await db.SaveChangesAsync();
+            });
+
+            var nullSessionCount = await _factory.ExecuteDbAsync(db =>
+                db.LedgerTransactions.CountAsync(lt => lt.SessionId == null && (lt.VoucherId == 1001 || lt.VoucherId == 1002)));
+            Assert.Equal(2, nullSessionCount);
+        }
     }
 }
