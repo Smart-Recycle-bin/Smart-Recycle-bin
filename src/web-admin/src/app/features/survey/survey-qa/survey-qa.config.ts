@@ -41,7 +41,7 @@ export const RECENT_SURVEY_COLUMNS: TableColumn<RecentSurveyRow>[] = [
 
 export const SURVEY_BADGE_VARIANTS: Record<SurveyOutcome, BadgeVariant> = {
   [SurveyOutcome.Confirmed]: 'success',
-  [SurveyOutcome.Rejected]: 'danger',
+  [SurveyOutcome.CorrectionSubmitted]: 'danger',
 };
 
 export const BIN_REJECTION_THRESHOLDS: BarListThresholds = {

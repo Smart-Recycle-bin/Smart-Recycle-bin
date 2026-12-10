@@ -67,6 +67,24 @@ namespace SmartBin.Repositories.Notifications
                     (d.DeviceType == "android" || d.DeviceType == "ios"))
                 .ToListAsync(cancellationToken);
         }
+
+        public async Task<List<UserDeviceToken>> GetActiveMobileTokensByUserIdsAsync(
+            IReadOnlyCollection<int> userIds,
+            CancellationToken cancellationToken = default)
+        {
+            if (userIds.Count == 0)
+            {
+                return new List<UserDeviceToken>();
+            }
+
+            return await _context.UserDeviceTokens
+                .AsNoTracking()
+                .Where(d =>
+                    userIds.Contains(d.UserId) &&
+                    d.IsActive &&
+                    (d.DeviceType == "android" || d.DeviceType == "ios"))
+                .ToListAsync(cancellationToken);
+        }
     }
 }
 

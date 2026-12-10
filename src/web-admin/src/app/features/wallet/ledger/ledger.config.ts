@@ -58,7 +58,7 @@ export const LEDGER_TABLE_COLUMNS: TableColumn<LedgerRow>[] = [
 
 export const LEDGER_TYPE_OPTIONS: SelectOption[] = [
   { label: 'All sources', value: '' },
-  { label: LEDGER_SOURCE_LABELS[LedgerSource.SessionConfirm], value: LedgerSource.SessionConfirm },
+  { label: LEDGER_SOURCE_LABELS[LedgerSource.SessionAward], value: LedgerSource.SessionAward },
   { label: LEDGER_SOURCE_LABELS[LedgerSource.VoucherRedemption], value: LedgerSource.VoucherRedemption },
   { label: LEDGER_SOURCE_LABELS[LedgerSource.ManualAdjustment], value: LedgerSource.ManualAdjustment },
 ];
@@ -89,7 +89,7 @@ export function getPointsTone(points: number): NumberCellTone {
 
 export function getLedgerSourceBadgeVariant(source: unknown): BadgeVariant {
   switch (source) {
-    case LedgerSource.SessionConfirm:
+    case LedgerSource.SessionAward:
       return 'success';
     case LedgerSource.VoucherRedemption:
       return 'neutral';
@@ -101,8 +101,8 @@ export function getLedgerSourceBadgeVariant(source: unknown): BadgeVariant {
 }
 
 export function getLedgerSourceLabel(source: unknown): string {
-  if (source === 'session_award') {
-    return LEDGER_SOURCE_LABELS[LedgerSource.SessionConfirm];
+  if (source === 'session_confirm') {
+    return LEDGER_SOURCE_LABELS[LedgerSource.SessionAward];
   }
   if (source === 'reward_redemption') {
     return LEDGER_SOURCE_LABELS[LedgerSource.VoucherRedemption];

@@ -396,7 +396,7 @@ namespace SmartBin.Repositories.Wallet
             if (string.Equals(rawSource, LedgerSource.SessionAward, StringComparison.OrdinalIgnoreCase) ||
                 string.Equals(rawSource, "session_confirm", StringComparison.OrdinalIgnoreCase))
             {
-                return "session_confirm";
+                return LedgerSource.SessionAward;
             }
 
             if (string.Equals(rawSource, "reward_redemption", StringComparison.OrdinalIgnoreCase) ||

@@ -44,6 +44,8 @@ namespace SmartBin.Configurations
         {
             builder.ToTable("DISPOSAL_ITEM");
             builder.HasKey(di => di.ItemId);
+            builder.Property(di => di.Image).IsRequired().HasMaxLength(500);
+            builder.Property(di => di.AIConfidence).HasColumnType("decimal(5, 4)");
             builder.HasIndex(di => di.SessionId);
 
             builder.HasOne(di => di.WasteType)

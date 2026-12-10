@@ -60,7 +60,32 @@ namespace SmartBin.Services.Bins
                     new[] { new { field = "lng", message = "Must be between -180 and 180." } });
             }
 
-            var bins = await _binRepository.GetAllForSpatialQueryAsync();
+            decimal? minLat = null;
+            decimal? maxLat = null;
+            decimal? minLng = null;
+            decimal? maxLng = null;
+            double maxDistMeters = (radiusKm ?? 1.0) * 1000.0;
+
+            if (lat.HasValue && lng.HasValue)
+            {
+                // Push conservative bounding-box filter into SQL before computing exact Haversine distance
+                double latDelta = (maxDistMeters / 111_000.0) * 1.05;
+                double cosLat = Math.Max(0.01, Math.Abs(Math.Cos(lat.Value * Math.PI / 180.0)));
+                double lngDelta = (maxDistMeters / (111_000.0 * cosLat)) * 1.05;
+
+                minLat = (decimal)Math.Max(-90.0, lat.Value - latDelta);
+                maxLat = (decimal)Math.Min(90.0, lat.Value + latDelta);
+
+                double rawMinLng = lng.Value - lngDelta;
+                double rawMaxLng = lng.Value + lngDelta;
+                if (rawMinLng >= -180.0 && rawMaxLng <= 180.0)
+                {
+                    minLng = (decimal)rawMinLng;
+                    maxLng = (decimal)rawMaxLng;
+                }
+            }
+
+            var bins = await _binRepository.GetNearbyCandidateBinsAsync(minLat, maxLat, minLng, maxLng);
 
             var result = new List<(SmartBin.Models.SmartBin Bin, double DistanceMeters)>();
 
@@ -73,7 +98,6 @@ namespace SmartBin.Services.Bins
                         lat.Value, lng.Value,
                         (double)bin.Latitude.Value, (double)bin.Longitude.Value);
 
-                    double maxDistMeters = (radiusKm ?? 1.0) * 1000.0;
                     if (dist > maxDistMeters)
                     {
                         continue;
@@ -139,13 +163,10 @@ namespace SmartBin.Services.Bins
             limit = Math.Clamp(limit, 1, 50);
 
             var normalizedQuery = query.Trim().ToLowerInvariant();
-            var allBins = await _binRepository.GetAllForSpatialQueryAsync();
-
-            var matchingBins = allBins.Where(b =>
-                (b.District != null && b.District.ToLowerInvariant().Contains(normalizedQuery)) ||
-                b.SerialNumber.ToLowerInvariant().Contains(normalizedQuery) ||
-                b.BinId.ToString().Contains(normalizedQuery)
-            ).ToList();
+            bool hasCoordinates = lat.HasValue && lng.HasValue;
+            var matchingBins = await _binRepository.SearchBinsForCitizenAsync(
+                normalizedQuery,
+                hasCoordinates ? null : limit);
 
             var results = new List<SearchBinDto>();
 
@@ -687,10 +708,12 @@ namespace SmartBin.Services.Bins
             return R * c;
         }
 
-        private static DateTime EstimatePredictedFullAt(decimal currentFill)
+        private static DateTime? EstimatePredictedFullAt(decimal currentFill)
         {
-            var hoursLeft = Math.Max(2.0, (100.0 - (double)currentFill) * 0.75);
-            return DateTime.UtcNow.AddHours(hoursLeft);
+            // No historical fill-rate telemetry or ML fill-prediction model exists yet.
+            // Returning null avoids fabricating a synthetic ETA from a constant fill-rate guess.
+            _ = currentFill;
+            return null;
         }
     }
 }

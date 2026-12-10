@@ -176,7 +176,7 @@ describe('SurveyQa', () => {
 
     // Badge mapping check
     expect(component.getResultBadgeVariant(SurveyOutcome.Confirmed)).toBe('success');
-    expect(component.getResultBadgeVariant(SurveyOutcome.Rejected)).toBe('danger');
+    expect(component.getResultBadgeVariant(SurveyOutcome.CorrectionSubmitted)).toBe('danger');
 
     // Row id function check
     expect(component.getRowId(MOCK_RECENT_SURVEYS[0])).toBe('88213');
@@ -188,7 +188,7 @@ describe('SurveyQa', () => {
     expect(tableCard?.textContent).toContain('88213');
     expect(tableCard?.textContent).toContain('Omar Hassan');
     expect(tableCard?.textContent).toContain('3× PET bottle');
-    expect(tableCard?.textContent).toContain('Rejected');
+    expect(tableCard?.textContent).toContain('Correction submitted');
     expect(tableCard?.textContent).toContain('Confirmed');
   });
 

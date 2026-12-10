@@ -212,6 +212,83 @@ namespace SmartBin.Tests
             Assert.Equal(0, binsSummary.GetProperty("pendingReviews").GetInt32());
             Assert.Equal(2, binsSummary.GetProperty("reviewedReports").GetInt32());
             Assert.Equal(2, binsSummary.GetProperty("labelledImages").GetInt32());
+            Assert.Equal(JsonValueKind.Null, binsSummary.GetProperty("imagesUntilNextRetraining").ValueKind);
+            Assert.Equal(JsonValueKind.Null, binsSummary.GetProperty("nextRetrainingThreshold").ValueKind);
+        }
+
+        [Fact]
+        public async Task AdminSurveyQa_ComputesRealAverageAiRating_AndEmitsCanonicalCorrectionSubmittedOutcome()
+        {
+            int surveyId = 0;
+            int itemId = 0;
+
+            await _factory.ExecuteDbAsync(async db =>
+            {
+                var session = new SmartBin.Models.DisposalSession
+                {
+                    UserId = _factory.Citizen1Id,
+                    BinId = _factory.AvailableBinId,
+                    Status = SmartBin.Models.Constants.SessionStatus.Terminated,
+                    PointsStatus = SmartBin.Models.Constants.PointsStatus.Pending,
+                    TotalPoints = 0,
+                    StartTime = DateTime.UtcNow.AddMinutes(-10),
+                    EndTime = DateTime.UtcNow.AddMinutes(-5)
+                };
+                db.DisposalSessions.Add(session);
+                await db.SaveChangesAsync();
+
+                var item = new SmartBin.Models.DisposalItem
+                {
+                    SessionId = session.SessionId,
+                    WasteTypeId = 1,
+                    EstimatedPoints = 15,
+                    Image = "https://cdn.test/qa-item.jpg",
+                    AIConfidence = 0.85m,
+                    DetectedAt = DateTime.UtcNow.AddMinutes(-6)
+                };
+                db.DisposalItems.Add(item);
+                await db.SaveChangesAsync();
+                itemId = item.ItemId;
+
+                var survey = new SmartBin.Models.DisposalSurvey
+                {
+                    SessionId = session.SessionId,
+                    TotalCalculatedPoints = 15,
+                    Status = SmartBin.Models.Constants.SurveyStatus.Waiting,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-5)
+                };
+                db.DisposalSurveys.Add(survey);
+                await db.SaveChangesAsync();
+                surveyId = survey.SurveyId;
+            });
+
+            using var citizenClient = _factory.CreateAuthorizedClient(_factory.Citizen1Id, RoleNames.Citizen);
+            var submitResp = await citizenClient.PostAsJsonAsync($"/api/v1/surveys/{surveyId}/submit", new
+            {
+                aiRating = 4,
+                items = new[]
+                {
+                    new { itemId, confirmedWasteType = "PAPER" }
+                }
+            });
+            Assert.Equal(HttpStatusCode.OK, submitResp.StatusCode);
+
+            using var adminClient = _factory.CreateAuthorizedClient(_factory.AdminId, RoleNames.Admin);
+
+            var summaryResp = await adminClient.GetAsync("/api/v1/admin/survey-qa");
+            Assert.Equal(HttpStatusCode.OK, summaryResp.StatusCode);
+            using var summaryDoc = JsonDocument.Parse(await summaryResp.Content.ReadAsStringAsync());
+            var kpis = summaryDoc.RootElement.GetProperty("data").GetProperty("kpis");
+            Assert.Equal(4.0m, kpis.GetProperty("averageAiRating").GetDecimal());
+
+            var recentCanonicalResp = await adminClient.GetAsync("/api/v1/admin/survey-qa/recent?outcome=correction_submitted");
+            Assert.Equal(HttpStatusCode.OK, recentCanonicalResp.StatusCode);
+            using var recentDoc = JsonDocument.Parse(await recentCanonicalResp.Content.ReadAsStringAsync());
+            var items = recentDoc.RootElement.GetProperty("data");
+            Assert.Contains(items.EnumerateArray(), x => x.GetProperty("result").GetString() == "correction_submitted");
+
+            var recentAliasResp = await adminClient.GetAsync("/api/v1/admin/survey-qa/recent?outcome=rejected");
+            Assert.Equal(HttpStatusCode.OK, recentAliasResp.StatusCode);
         }
     }
 }

@@ -320,7 +320,7 @@ namespace SmartBin.Services
             }
 
             var normalized = trimmed.ToLowerInvariant();
-            if (normalized is not ("code" or "qr" or "barcode"))
+            if (!VoucherCodeTypes.All.Contains(normalized))
             {
                 throw new ApiException(
                     StatusCodes.Status400BadRequest,

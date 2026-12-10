@@ -44,4 +44,13 @@
         public decimal ValueEgpAtRedemption { get; set; }
         public int NewAvailablePoints { get; set; }
     }
+
+    public class CatalogFeaturedBannerDto
+    {
+        public string BannerId { get; set; } = string.Empty;
+        public string Title { get; set; } = string.Empty;
+        public string Subtitle { get; set; } = string.Empty;
+        public string ImageUrl { get; set; } = string.Empty;
+        public string TargetItemId { get; set; } = string.Empty;
+    }
 }

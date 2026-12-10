@@ -65,7 +65,7 @@ describe('Models Root Barrel Runtime Exports & Label Maps', () => {
   });
 
   it('should export LedgerSource and its label map matching its enum values', () => {
-    expect(LedgerSource.SessionConfirm).toBe('session_confirm');
+    expect(LedgerSource.SessionAward).toBe('session_award');
     expect(LedgerSource.VoucherRedemption).toBe('voucher_redemption');
     expect(LedgerSource.ManualAdjustment).toBe('manual_adjustment');
     expect(Object.keys(LEDGER_SOURCE_LABELS).sort()).toEqual(Object.values(LedgerSource).sort());
@@ -99,7 +99,7 @@ describe('Models Root Barrel Runtime Exports & Label Maps', () => {
 
   it('should export SurveyOutcome and its label map matching its enum values', () => {
     expect(SurveyOutcome.Confirmed).toBe('confirmed');
-    expect(SurveyOutcome.Rejected).toBe('rejected');
+    expect(SurveyOutcome.CorrectionSubmitted).toBe('correction_submitted');
     expect(Object.keys(SURVEY_OUTCOME_LABELS).sort()).toEqual(Object.values(SurveyOutcome).sort());
   });
 

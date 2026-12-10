@@ -337,10 +337,10 @@ namespace SmartBin.Common.Swagger
           "success": true,
           "data": [
             {
-              "bannerId": "b1",
-              "title": "Metro Free Ticket On Your Next Trip",
-              "subtitle": "Enjoy a free Metro ride! Claim your free ticket on your next trip now.",
-              "imageUrl": "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?w=600",
+              "bannerId": "reward-1",
+              "title": "Vodafone Internet E£ 5 Pounds",
+              "subtitle": "Get 500MB high-speed internet voucher redeemable via Vodafone app.",
+              "imageUrl": "assets/images/vodafone_logo.png",
               "targetItemId": "1"
             }
           ]
@@ -425,7 +425,7 @@ namespace SmartBin.Common.Swagger
               "description": "Digital shopping voucher valid at all Carrefour stores across Egypt.",
               "categoryId": 2,
               "categoryName": "Supermarket",
-              "voucherCodeType": "Promo Code",
+              "voucherCodeType": "code",
               "pointsCost": 1000,
               "stock": 50,
               "redemptionsCount": 0,
@@ -453,7 +453,7 @@ namespace SmartBin.Common.Swagger
             "description": "Digital shopping voucher valid at all Carrefour stores across Egypt.",
             "categoryId": 2,
             "categoryName": "Supermarket",
-            "voucherCodeType": "Promo Code",
+            "voucherCodeType": "code",
             "pointsCost": 1000,
             "stock": 50,
             "redemptionsCount": 0,
@@ -627,8 +627,8 @@ namespace SmartBin.Common.Swagger
             "labelledImages": 120,
             "pendingReviews": 4,
             "reviewedReports": 18,
-            "imagesUntilNextRetraining": 80,
-            "nextRetrainingThreshold": 200
+            "imagesUntilNextRetraining": null,
+            "nextRetrainingThreshold": null
           }
         }
         """;
@@ -1058,8 +1058,8 @@ namespace SmartBin.Common.Swagger
             "labelledImages": 14,
             "pendingReviews": 3,
             "reviewedReports": 11,
-            "imagesUntilNextRetraining": 36,
-            "nextRetrainingThreshold": 50
+            "imagesUntilNextRetraining": null,
+            "nextRetrainingThreshold": null
           },
           "meta": {
             "page": 1,

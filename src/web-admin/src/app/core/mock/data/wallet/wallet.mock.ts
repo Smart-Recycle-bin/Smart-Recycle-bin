@@ -15,7 +15,7 @@ export const MOCK_LEDGER_ROWS: LedgerRow[] = [
     pointsDelta: 85,
     runningBalance: 4820,
     entryType: LedgerEntryType.Credit,
-    source: LedgerSource.SessionConfirm,
+    source: LedgerSource.SessionAward,
     isManualAdjustment: false,
   },
   {
@@ -28,7 +28,7 @@ export const MOCK_LEDGER_ROWS: LedgerRow[] = [
     pointsDelta: 60,
     runningBalance: 2150,
     entryType: LedgerEntryType.Credit,
-    source: LedgerSource.SessionConfirm,
+    source: LedgerSource.SessionAward,
     isManualAdjustment: false,
   },
   {
@@ -54,7 +54,7 @@ export const MOCK_LEDGER_ROWS: LedgerRow[] = [
     pointsDelta: 72,
     runningBalance: 3340,
     entryType: LedgerEntryType.Credit,
-    source: LedgerSource.SessionConfirm,
+    source: LedgerSource.SessionAward,
     isManualAdjustment: false,
   },
   {
@@ -80,7 +80,7 @@ export const MOCK_LEDGER_ROWS: LedgerRow[] = [
     pointsDelta: 94,
     runningBalance: 760,
     entryType: LedgerEntryType.Credit,
-    source: LedgerSource.SessionConfirm,
+    source: LedgerSource.SessionAward,
     isManualAdjustment: false,
   },
   {
@@ -93,7 +93,7 @@ export const MOCK_LEDGER_ROWS: LedgerRow[] = [
     pointsDelta: 48,
     runningBalance: 1510,
     entryType: LedgerEntryType.Credit,
-    source: LedgerSource.SessionConfirm,
+    source: LedgerSource.SessionAward,
     isManualAdjustment: false,
   },
   {
@@ -106,7 +106,7 @@ export const MOCK_LEDGER_ROWS: LedgerRow[] = [
     pointsDelta: 66,
     runningBalance: 2890,
     entryType: LedgerEntryType.Credit,
-    source: LedgerSource.SessionConfirm,
+    source: LedgerSource.SessionAward,
     isManualAdjustment: false,
   },
   {
@@ -132,7 +132,7 @@ export const MOCK_LEDGER_ROWS: LedgerRow[] = [
     pointsDelta: 54,
     runningBalance: 120,
     entryType: LedgerEntryType.Credit,
-    source: LedgerSource.SessionConfirm,
+    source: LedgerSource.SessionAward,
     isManualAdjustment: false,
   },
   // Additional rows to complete the 15 total indicated on p8 ("1-10 of 15")
@@ -146,7 +146,7 @@ export const MOCK_LEDGER_ROWS: LedgerRow[] = [
     pointsDelta: 50,
     runningBalance: 1850,
     entryType: LedgerEntryType.Credit,
-    source: LedgerSource.SessionConfirm,
+    source: LedgerSource.SessionAward,
     isManualAdjustment: false, // synthetic
   },
   {
@@ -159,7 +159,7 @@ export const MOCK_LEDGER_ROWS: LedgerRow[] = [
     pointsDelta: 45,
     runningBalance: 640,
     entryType: LedgerEntryType.Credit,
-    source: LedgerSource.SessionConfirm,
+    source: LedgerSource.SessionAward,
     isManualAdjustment: false, // synthetic
   },
   {
@@ -172,7 +172,7 @@ export const MOCK_LEDGER_ROWS: LedgerRow[] = [
     pointsDelta: 45,
     runningBalance: 350,
     entryType: LedgerEntryType.Credit,
-    source: LedgerSource.SessionConfirm,
+    source: LedgerSource.SessionAward,
     isManualAdjustment: false, // synthetic
   },
   {
@@ -198,7 +198,7 @@ export const MOCK_LEDGER_ROWS: LedgerRow[] = [
     pointsDelta: 100,
     runningBalance: 4820,
     entryType: LedgerEntryType.Credit,
-    source: LedgerSource.SessionConfirm,
+    source: LedgerSource.SessionAward,
     isManualAdjustment: false, // synthetic
   },
 ];

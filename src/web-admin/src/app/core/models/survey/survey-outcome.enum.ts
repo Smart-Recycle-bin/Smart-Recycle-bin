@@ -1,11 +1,11 @@
 export const SurveyOutcome = {
   Confirmed: 'confirmed',
-  Rejected: 'rejected',
+  CorrectionSubmitted: 'correction_submitted',
 } as const;
 
 export type SurveyOutcome = (typeof SurveyOutcome)[keyof typeof SurveyOutcome];
 
 export const SURVEY_OUTCOME_LABELS: Record<SurveyOutcome, string> = {
   [SurveyOutcome.Confirmed]: 'Confirmed',
-  [SurveyOutcome.Rejected]: 'Rejected',
+  [SurveyOutcome.CorrectionSubmitted]: 'Correction submitted',
 };

@@ -42,9 +42,9 @@ namespace SmartBin.Repositories.Gamification
                     .Select(u => new UserScoreRow
                     {
                         UserId = u.Id,
-                        DisplayName = !string.IsNullOrWhiteSpace(u.DisplayName)
+                        DisplayName = u.DisplayName != null && u.DisplayName.Trim() != string.Empty
                             ? u.DisplayName
-                            : (u.Email ?? $"Citizen #{u.Id}"),
+                            : (u.Email ?? ("Citizen #" + u.Id.ToString())),
                         Score = _context.LedgerTransactions
                             .AsNoTracking()
                             .Where(lt => lt.Wallet != null &&
@@ -63,9 +63,9 @@ namespace SmartBin.Repositories.Gamification
                     select new UserScoreRow
                     {
                         UserId = u.Id,
-                        DisplayName = !string.IsNullOrWhiteSpace(u.DisplayName)
+                        DisplayName = u.DisplayName != null && u.DisplayName.Trim() != string.Empty
                             ? u.DisplayName
-                            : (u.Email ?? $"Citizen #{u.Id}"),
+                            : (u.Email ?? ("Citizen #" + u.Id.ToString())),
                         Score = w != null ? w.LifetimeEarnedPoints : 0
                     };
             }
@@ -113,6 +113,21 @@ namespace SmartBin.Repositories.Gamification
                 (normalizedSortBy == "rank" && isDesc) ||
                 ((normalizedSortBy == "lifetimepoints" || normalizedSortBy == "points") && !isDesc);
 
+            var aboveMaxCount = 0;
+            List<(int UserId, int Score)>? bandScores = null;
+            if (!isNaturalRankAscOrder && !isNaturalRankDescOrder && pageRows.Count > 0)
+            {
+                var minPageScore = pageRows.Min(r => r.Score);
+                var maxPageScore = pageRows.Max(r => r.Score);
+                aboveMaxCount = await scoresQuery.CountAsync(x => x.Score > maxPageScore, cancellationToken);
+                bandScores = (await scoresQuery
+                    .Where(x => x.Score >= minPageScore && x.Score <= maxPageScore)
+                    .Select(x => new { x.UserId, x.Score })
+                    .ToListAsync(cancellationToken))
+                    .Select(x => (x.UserId, x.Score))
+                    .ToList();
+            }
+
             for (var i = 0; i < pageRows.Count; i++)
             {
                 var row = pageRows[i];
@@ -128,10 +143,9 @@ namespace SmartBin.Repositories.Gamification
                 }
                 else
                 {
-                    var aheadCount = await scoresQuery.CountAsync(
-                        x => x.Score > row.Score || (x.Score == row.Score && x.UserId < row.UserId),
-                        cancellationToken);
-                    rank = aheadCount + 1;
+                    var aheadInBand = bandScores!.Count(
+                        x => x.Score > row.Score || (x.Score == row.Score && x.UserId < row.UserId));
+                    rank = aboveMaxCount + aheadInBand + 1;
                 }
 
                 items.Add(new LeaderboardEntryDto
@@ -161,6 +175,11 @@ namespace SmartBin.Repositories.Gamification
                 .ThenBy(b => b.BadgeId)
                 .ToListAsync(cancellationToken);
 
+            if (definitions.Count == 0)
+            {
+                return new List<MilestoneBadgeDto>();
+            }
+
             var citizenWallets =
                 from w in _context.Wallets.AsNoTracking()
                 join ur in _context.UserRoles.AsNoTracking() on w.UserId equals ur.UserId
@@ -168,12 +187,16 @@ namespace SmartBin.Repositories.Gamification
                 where r.Name == CitizenRoleName
                 select w;
 
+            var minRequiredPoints = definitions.Min(d => d.RequiredPoints);
+            var qualifyingScores = await citizenWallets
+                .Where(w => w.LifetimeEarnedPoints >= minRequiredPoints)
+                .Select(w => w.LifetimeEarnedPoints)
+                .ToListAsync(cancellationToken);
+
             var result = new List<MilestoneBadgeDto>(definitions.Count);
             foreach (var def in definitions)
             {
-                var earnedCount = await citizenWallets.CountAsync(
-                    w => w.LifetimeEarnedPoints >= def.RequiredPoints,
-                    cancellationToken);
+                var earnedCount = qualifyingScores.Count(points => points >= def.RequiredPoints);
 
                 result.Add(new MilestoneBadgeDto
                 {

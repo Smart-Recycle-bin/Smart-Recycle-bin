@@ -115,5 +115,59 @@ namespace SmartBin.Tests
             Assert.Equal(1, expiredDoc.RootElement.GetProperty("data").GetArrayLength());
             Assert.Equal("expired", expiredDoc.RootElement.GetProperty("data")[0].GetProperty("status").GetString());
         }
+
+        [Fact]
+        public async Task GetFeaturedCatalog_ReturnsDbBackedActiveInStockRewards_NoHardcodedMocks()
+        {
+            int activeRewardId = 0;
+            int outOfStockRewardId = 0;
+
+            await _factory.ExecuteDbAsync(async db =>
+            {
+                var cat = new RewardCategory { Name = $"FeaturedCat_{Guid.NewGuid():N}", LogoUrl = "https://cdn.ecobin.local/cat.png", IsActive = true };
+                db.RewardCategories.Add(cat);
+                await db.SaveChangesAsync();
+
+                var activeReward = new Reward
+                {
+                    Name = "DB Featured Reward",
+                    Description = "Real DB reward item",
+                    CategoryId = cat.CategoryId,
+                    PointsCost = 300,
+                    StockQuantity = 10,
+                    IsActive = true,
+                    ImageUrl = "https://cdn.ecobin.local/reward.png",
+                    CreatedAt = DateTime.UtcNow.AddMinutes(5)
+                };
+                var outOfStock = new Reward
+                {
+                    Name = "DB Out Of Stock Reward",
+                    CategoryId = cat.CategoryId,
+                    PointsCost = 100,
+                    StockQuantity = 0,
+                    IsActive = true,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(10)
+                };
+                db.Rewards.AddRange(activeReward, outOfStock);
+                await db.SaveChangesAsync();
+
+                activeRewardId = activeReward.RewardId;
+                outOfStockRewardId = outOfStock.RewardId;
+            });
+
+            using var client = _factory.CreateClient();
+            var response = await client.GetAsync("/api/v1/catalog/featured");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var data = doc.RootElement.GetProperty("data");
+
+            Assert.DoesNotContain(data.EnumerateArray(), x => x.GetProperty("bannerId").GetString() == "b1");
+            Assert.DoesNotContain(data.EnumerateArray(), x => x.GetProperty("targetItemId").GetString() == outOfStockRewardId.ToString());
+            Assert.Contains(data.EnumerateArray(), x =>
+                x.GetProperty("bannerId").GetString() == $"reward-{activeRewardId}" &&
+                x.GetProperty("title").GetString() == "DB Featured Reward" &&
+                x.GetProperty("targetItemId").GetString() == activeRewardId.ToString());
+        }
     }
 }

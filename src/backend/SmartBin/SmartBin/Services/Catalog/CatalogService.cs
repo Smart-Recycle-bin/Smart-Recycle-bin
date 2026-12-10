@@ -135,5 +135,26 @@ namespace SmartBin.Services
                 Options = options
             };
         }
+
+        public async Task<List<CatalogFeaturedBannerDto>> GetFeaturedBannersAsync(
+            CancellationToken cancellationToken = default)
+        {
+            const int maxFeaturedBanners = 5;
+            var now = DateTime.UtcNow;
+            var rewards = await _rewardRepository.GetFeaturedCatalogRewardsAsync(maxFeaturedBanners, now, cancellationToken);
+
+            return rewards
+                .Select(r => new CatalogFeaturedBannerDto
+                {
+                    BannerId = $"reward-{r.RewardId}",
+                    Title = r.Name,
+                    Subtitle = !string.IsNullOrWhiteSpace(r.Description)
+                        ? r.Description
+                        : $"{r.Category.Name} • {r.PointsCost} pts",
+                    ImageUrl = r.ImageUrl ?? r.Category.LogoUrl ?? string.Empty,
+                    TargetItemId = r.RewardId.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                })
+                .ToList();
+        }
     }
 }

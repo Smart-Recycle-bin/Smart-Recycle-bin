@@ -36,8 +36,12 @@ ScaffoldingReadMe.txt
 # NuGet Symbol Packages
 *.snupkg
 
-# dotenv environment variables file
+# dotenv and local secret files
 .env
+.env.*
+!.env.example
+Secrets/
+*firebase-adminsdk*.json
 
 # Others
 ~$*
@@ -72,3 +76,5 @@ dist/
 
 docs/
 uploads/
+audit-report/
+PRE_DEFENSE_FIXES_COMPLETION_REPORT.md

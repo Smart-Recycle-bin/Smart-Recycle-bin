@@ -9,7 +9,8 @@ namespace SmartBin.Services.Surveys
     {
         private static readonly HashSet<string> AllowedOutcomes = new(StringComparer.OrdinalIgnoreCase)
         {
-            "confirmed",
+            SurveyOutcome.Confirmed,
+            SurveyOutcome.CorrectionSubmitted,
             "rejected"
         };
 
@@ -86,7 +87,7 @@ namespace SmartBin.Services.Surveys
                         StatusCodes.Status400BadRequest,
                         "VALIDATION_ERROR",
                         "Invalid outcome filter.",
-                        new[] { new { field = "outcome", message = "Must be confirmed or rejected." } });
+                        new[] { new { field = "outcome", message = "Must be confirmed or correction_submitted." } });
                 }
             }
 

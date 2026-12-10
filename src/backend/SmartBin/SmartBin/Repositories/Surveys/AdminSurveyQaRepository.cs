@@ -103,6 +103,15 @@ namespace SmartBin.Repositories.Surveys
 
             var flaggedToAiQueue = await reportQuery.CountAsync(cancellationToken);
 
+            var rawAvgAiRating = await reportQuery
+                .Where(r => r.AiRating.HasValue)
+                .Select(r => (double?)r.AiRating!.Value)
+                .AverageAsync(cancellationToken);
+
+            decimal? averageAiRating = rawAvgAiRating.HasValue
+                ? Math.Round((decimal)rawAvgAiRating.Value, 1, MidpointRounding.AwayFromZero)
+                : null;
+
             var rejectionTrend = dailyRows
                 .Select(r => new RejectionRateTrendPointDto
                 {
@@ -192,7 +201,7 @@ namespace SmartBin.Repositories.Surveys
                     ConfirmRateDeltaPp = confirmRateDeltaPp,
                     RejectRateDeltaPp = rejectRateDeltaPp,
                     FlaggedToAiQueue = flaggedToAiQueue,
-                    AverageAiRating = null
+                    AverageAiRating = averageAiRating
                 },
                 ConfirmCount = confirmedCount,
                 RejectCount = rejectedCount,
@@ -220,11 +229,12 @@ namespace SmartBin.Repositories.Surveys
         {
             var query = BuildFilteredSurveysQuery(fromUtc, toBoundUtc, toExclusive);
 
-            if (string.Equals(outcome, "confirmed", StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(outcome, SurveyOutcome.Confirmed, StringComparison.OrdinalIgnoreCase))
             {
                 query = query.Where(s => s.Outcome == SurveyOutcome.Confirmed);
             }
-            else if (string.Equals(outcome, "rejected", StringComparison.OrdinalIgnoreCase))
+            else if (string.Equals(outcome, SurveyOutcome.CorrectionSubmitted, StringComparison.OrdinalIgnoreCase) ||
+                     string.Equals(outcome, "rejected", StringComparison.OrdinalIgnoreCase))
             {
                 query = query.Where(s => s.Outcome != SurveyOutcome.Confirmed);
             }
@@ -242,7 +252,9 @@ namespace SmartBin.Repositories.Surveys
                         : (s.Session.User.Email ?? $"Citizen #{s.Session.UserId}"))
                     : $"Citizen #{s.Session.UserId}",
                 Points = s.Session.PointsStatus == PointsStatus.Awarded ? s.Session.TotalPoints : 0,
-                Result = s.Outcome == SurveyOutcome.Confirmed ? "confirmed" : "rejected",
+                Result = s.Outcome == SurveyOutcome.Confirmed
+                    ? SurveyOutcome.Confirmed
+                    : SurveyOutcome.CorrectionSubmitted,
                 Timestamp = s.SubmittedAt ?? s.CreatedAt
             });
 

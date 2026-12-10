@@ -24,5 +24,9 @@ namespace SmartBin.Repositories.Notifications
         Task<List<UserDeviceToken>> GetActiveMobileTokensByUserIdAsync(
             int userId,
             CancellationToken cancellationToken = default);
+
+        Task<List<UserDeviceToken>> GetActiveMobileTokensByUserIdsAsync(
+            IReadOnlyCollection<int> userIds,
+            CancellationToken cancellationToken = default);
     }
 }

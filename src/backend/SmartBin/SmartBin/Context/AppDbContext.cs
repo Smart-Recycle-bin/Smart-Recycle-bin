@@ -39,20 +39,6 @@ namespace SmartBin.Context
         {
             base.OnModelCreating(builder);
             builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
-
-            if (Database.IsSqlServer())
-            {
-                builder.Entity<LedgerTransaction>()
-                    .HasIndex(lt => lt.VoucherId)
-                    .IsUnique()
-                    .HasFilter("[VoucherId] IS NOT NULL");
-            }
-            else
-            {
-                builder.Entity<LedgerTransaction>()
-                    .HasIndex(lt => lt.VoucherId)
-                    .IsUnique();
-            }
         }
     }
 }
