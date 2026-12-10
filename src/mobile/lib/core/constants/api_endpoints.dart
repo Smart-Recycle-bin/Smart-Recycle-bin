@@ -24,7 +24,8 @@ class ApiEndpoints {
   // Notifications
   static const String notifications = '/notifications';
   static const String notificationsUnreadCount = '/notifications/unread-count';
-  static String markNotificationRead(int id) => '/notifications/$id/read';
+  static String markNotificationRead(int notificationId) =>
+      '/notifications/$notificationId/read';
   static const String markAllNotificationsRead = '/notifications/mark-all-read';
 
   // Collector Bins

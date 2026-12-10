@@ -39,16 +39,14 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
           type: 'warning',
           resourceType: 'SMART_BIN',
           resourceId: '1',
-          createdAt: DateTime.now().subtract(const Duration(minutes: 18)),
+          createdAt: DateTime.now().subtract(const Duration(minutes: 15)),
           isRead: false,
         ),
         NotificationModel(
           notificationId: 2,
-          title: 'New Bin Assigned',
-          message: 'You have been assigned to Zamalek Opera Gate in Zamalek.',
+          title: 'Points Credited',
+          message: 'You earned 45 pts for your recent recycling session!',
           type: 'info',
-          resourceType: 'SMART_BIN',
-          resourceId: '2',
           createdAt: DateTime.now().subtract(const Duration(hours: 3)),
           isRead: true,
           readAt: DateTime.now().subtract(const Duration(hours: 2)),
@@ -64,7 +62,8 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
       if (response.data is Map && response.data['success'] == true) {
         final rawList = response.data['data'] as List? ?? const [];
         return rawList
-            .map((e) => NotificationModel.fromJson(Map<String, dynamic>.from(e as Map)))
+            .whereType<Map>()
+            .map((e) => NotificationModel.fromJson(Map<String, dynamic>.from(e)))
             .toList();
       }
       throw Exception(
@@ -130,7 +129,9 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
         response.data['error']?['message'] ?? 'Failed to mark notifications as read.',
       );
     } on DioException catch (e) {
-      throw Exception(extractDioErrorMessage(e, 'Failed to mark notifications as read.'));
+      throw Exception(
+        extractDioErrorMessage(e, 'Failed to mark notifications as read.'),
+      );
     }
   }
 }

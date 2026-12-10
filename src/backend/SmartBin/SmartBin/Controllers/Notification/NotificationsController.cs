@@ -152,7 +152,6 @@ namespace SmartBin.Controllers
                 }
             });
         }
-
         // POST: api/v1/notifications/mark-all-read
         [HttpPost("mark-all-read")]
         public async Task<IActionResult> MarkAllAsRead(CancellationToken cancellationToken = default)
@@ -176,43 +175,43 @@ namespace SmartBin.Controllers
             });
         }
 
-        [HttpPost("test-send")]
-        [AllowAnonymous]
-        public async Task<IActionResult> SendTestNotification(
-            [FromBody] SendTestNotificationRequest request,
-            CancellationToken cancellationToken)
-        {
-            if (!_environment.IsDevelopment())
-                return NotFound();
+        //[HttpPost("test-send")]
+        //[AllowAnonymous]
+        //public async Task<IActionResult> SendTestNotification(
+        //    [FromBody] SendTestNotificationRequest request,
+        //    CancellationToken cancellationToken)
+        //{
+        //    if (!_environment.IsDevelopment())
+        //        return NotFound();
 
-            if (request.UserId <= 0 ||
-                string.IsNullOrWhiteSpace(request.Title) ||
-                string.IsNullOrWhiteSpace(request.Message))
-            {
-                return BadRequest(new
-                {
-                    success = false,
-                    error = new
-                    {
-                        code = "INVALID_NOTIFICATION_DATA",
-                        message = "UserId, Title and Message are required."
-                    }
-                });
-            }
+        //    if (request.UserId <= 0 ||
+        //        string.IsNullOrWhiteSpace(request.Title) ||
+        //        string.IsNullOrWhiteSpace(request.Message))
+        //    {
+        //        return BadRequest(new
+        //        {
+        //            success = false,
+        //            error = new
+        //            {
+        //                code = "INVALID_NOTIFICATION_DATA",
+        //                message = "UserId, Title and Message are required."
+        //            }
+        //        });
+        //    }
 
-            var notificationId = await _notificationService.SendToUserAsync(
-                request.UserId,
-                request.Title.Trim(),
-                request.Message.Trim(),
-                "info",
-                cancellationToken: cancellationToken);
+        //    var notificationId = await _notificationService.SendToUserAsync(
+        //        request.UserId,
+        //        request.Title.Trim(),
+        //        request.Message.Trim(),
+        //        "info",
+        //        cancellationToken: cancellationToken);
 
-            return Ok(new
-            {
-                success = true,
-                data = new { notificationId }
-            });
-        }
+        //    return Ok(new
+        //    {
+        //        success = true,
+        //        data = new { notificationId }
+        //    });
+        //}
     }
 }
 
