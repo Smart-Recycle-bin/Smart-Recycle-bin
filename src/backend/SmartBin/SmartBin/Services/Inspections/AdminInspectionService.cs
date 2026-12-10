@@ -5,6 +5,7 @@ using SmartBin.Models.Constants;
 using SmartBin.Repositories.Abstractions;
 using SmartBin.Repositories.Inspections;
 using SmartBin.Services.Audit;
+using SmartBin.Services.Notifications;
 using SmartBin.Services.Surveys;
 
 namespace SmartBin.Services.Inspections
@@ -28,17 +29,20 @@ namespace SmartBin.Services.Inspections
         private readonly IAdminInspectionRepository _inspectionRepository;
         private readonly ISurveyService _surveyService;
         private readonly IAuditLogService _auditLogService;
+        private readonly INotificationService _notificationService;
         private readonly IUnitOfWork _unitOfWork;
 
         public AdminInspectionService(
             IAdminInspectionRepository inspectionRepository,
             ISurveyService surveyService,
             IAuditLogService auditLogService,
+            INotificationService notificationService,
             IUnitOfWork unitOfWork)
         {
             _inspectionRepository = inspectionRepository;
             _surveyService = surveyService;
             _auditLogService = auditLogService;
+            _notificationService = notificationService;
             _unitOfWork = unitOfWork;
         }
 
@@ -291,6 +295,18 @@ namespace SmartBin.Services.Inspections
                 throw;
             }
 
+            if (pointsCredited > 0)
+            {
+                await _notificationService.SendToUserAsync(
+                    report.UserId,
+                    "Points Awarded",
+                    $"Your inspection report #{report.ReportId} was approved and you earned {pointsCredited} points for session #{report.SessionId}.",
+                    "success",
+                    "DISPOSAL_SESSION",
+                    report.SessionId.ToString(CultureInfo.InvariantCulture),
+                    cancellationToken);
+            }
+
             return new CorrectInspectionReportResponseDto
             {
                 ReportId = report.ReportId,
@@ -395,6 +411,19 @@ namespace SmartBin.Services.Inspections
                 await _unitOfWork.RollbackTransactionAsync(cancellationToken);
                 throw;
             }
+
+            var rejectionMessage = pointsCredited > 0
+                ? $"Your inspection report #{report.ReportId} for session #{report.SessionId} was rejected by an admin. You still received {pointsCredited} points from the original classification."
+                : $"Your inspection report #{report.ReportId} for session #{report.SessionId} was rejected by an admin. No points were awarded.";
+
+            await _notificationService.SendToUserAsync(
+                report.UserId,
+                "Survey Rejected",
+                rejectionMessage,
+                "warning",
+                "INSPECTION_REPORT",
+                report.ReportId.ToString(CultureInfo.InvariantCulture),
+                cancellationToken);
 
             return new DismissInspectionReportResponseDto
             {

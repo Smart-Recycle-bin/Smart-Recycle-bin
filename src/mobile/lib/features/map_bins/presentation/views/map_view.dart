@@ -10,6 +10,8 @@ import 'package:ecobin/features/map_bins/presentation/viewmodels/map_bins_viewmo
 import 'package:ecobin/features/scan_session/presentation/views/scan_bin_view.dart';
 import 'package:ecobin/features/profile/presentation/viewmodels/profile_viewmodel.dart';
 import 'package:ecobin/features/profile/presentation/views/profile_view.dart';
+import 'package:ecobin/features/notifications/presentation/viewmodels/notifications_viewmodel.dart';
+import 'package:ecobin/features/notifications/presentation/views/notifications_view.dart';
 import 'package:ecobin/features/wallet/presentation/viewmodels/wallet_viewmodel.dart';
 
 class MapView extends StatefulWidget {
@@ -37,6 +39,7 @@ class _MapViewState extends State<MapView> {
           _mapController.move(vm.userLatLng, _defaultZoom);
         }
       });
+      context.maybeRead<NotificationsViewModel>()?.fetchUnreadCount();
     });
   }
 
@@ -56,9 +59,11 @@ class _MapViewState extends State<MapView> {
   Future<void> _refreshMapAndBalance() async {
     final vm = context.read<MapBinsViewModel>();
     final walletVm = context.maybeRead<WalletViewModel>();
+    final notificationsVm = context.maybeRead<NotificationsViewModel>();
     await Future.wait([
       vm.fetchNearbyBins(),
       if (walletVm != null) walletVm.fetchWalletData(),
+      if (notificationsVm != null) notificationsVm.fetchUnreadCount(),
     ]);
     if (!mounted) return;
     final walletError = walletVm?.errorMessage;
@@ -98,6 +103,7 @@ class _MapViewState extends State<MapView> {
     final vm = context.watch<MapBinsViewModel>();
     final walletPoints = context.maybeWatch<WalletViewModel>()?.availablePoints ?? 0;
     final profilePhoto = context.maybeWatch<ProfileViewModel>()?.user?.profilePhotoUrl;
+    final unreadCount = context.maybeWatch<NotificationsViewModel>()?.unreadCount ?? 0;
     final nearest = vm.nearestBin;
     final otherBins = vm.otherNearbyBins;
 
@@ -277,7 +283,75 @@ class _MapViewState extends State<MapView> {
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 8),
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const NotificationsView(),
+                                  ),
+                                );
+                              },
+                              child: Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withAlpha(25),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
+                                  ],
+                                ),
+                                child: Stack(
+                                  clipBehavior: Clip.none,
+                                  children: [
+                                    const Center(
+                                      child: Icon(
+                                        Icons.notifications_outlined,
+                                        color: AppColors.deepForest,
+                                        size: 21,
+                                      ),
+                                    ),
+                                    if (unreadCount > 0)
+                                      Positioned(
+                                        top: -2,
+                                        right: -2,
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                            vertical: 1,
+                                          ),
+                                          constraints: const BoxConstraints(
+                                            minWidth: 16,
+                                            minHeight: 16,
+                                          ),
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.danger,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Center(
+                                            child: Text(
+                                              unreadCount > 99
+                                                  ? '99+'
+                                                  : '$unreadCount',
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 9,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
                             GestureDetector(
                               onTap: () {
                                 Navigator.of(context).push(

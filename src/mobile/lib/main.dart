@@ -47,6 +47,11 @@ import 'features/profile/data/datasources/profile_remote_data_source.dart';
 import 'features/profile/data/repositories/profile_repository_impl.dart';
 import 'features/profile/presentation/viewmodels/profile_viewmodel.dart';
 
+// Notifications Feature
+import 'features/notifications/data/datasources/notifications_remote_data_source.dart';
+import 'features/notifications/data/repositories/notifications_repository_impl.dart';
+import 'features/notifications/presentation/viewmodels/notifications_viewmodel.dart';
+
 // Shell
 import 'features/shell/presentation/views/main_shell_view.dart';
 
@@ -161,6 +166,10 @@ void main() async {
     remoteDataSource: ProfileRemoteDataSourceImpl(apiClient: apiClient),
   );
 
+  final notificationsRepository = NotificationsRepositoryImpl(
+    remoteDataSource: NotificationsRemoteDataSourceImpl(apiClient: apiClient),
+  );
+
   runApp(
     MultiProvider(
       providers: [
@@ -188,6 +197,11 @@ void main() async {
         ),
         ChangeNotifierProvider(
           create: (_) => ProfileViewModel(profileRepository: profileRepository),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => NotificationsViewModel(
+            notificationsRepository: notificationsRepository,
+          ),
         ),
       ],
       child: EcoBinApp(
