@@ -6,6 +6,7 @@ import '../../../../core/widgets/auth_scaffold_background.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import 'forgot_password_view.dart';
 import 'register_view.dart';
+import '../../../shell/presentation/views/collector_shell_view.dart';
 import '../../../shell/presentation/views/main_shell_view.dart';
 
 class LoginView extends StatefulWidget {
@@ -43,8 +44,11 @@ class _LoginViewState extends State<LoginView> {
 
     if (mounted) {
       if (success) {
+        final destination = (vm.currentUser?.isCollector ?? false)
+            ? const CollectorShellView()
+            : const MainShellView();
         Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MainShellView()),
+          MaterialPageRoute(builder: (_) => destination),
         );
       } else if (vm.errorMessage != null) {
         ScaffoldMessenger.of(context).showSnackBar(

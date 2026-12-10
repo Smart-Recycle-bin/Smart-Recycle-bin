@@ -14,13 +14,13 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
     int pageSize = 20,
   }) async {
     try {
-      final list = await remoteDataSource.getNotifications(
+      final items = await remoteDataSource.getNotifications(
         page: page,
         pageSize: pageSize,
       );
-      return Result.success(list);
+      return Result.success(items);
     } catch (e) {
-      return Result.failure(e.toString().replaceAll('Exception: ', ''));
+      return Result.failure(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -30,7 +30,7 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
       final count = await remoteDataSource.getUnreadCount();
       return Result.success(count);
     } catch (e) {
-      return Result.failure(e.toString().replaceAll('Exception: ', ''));
+      return Result.failure(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -40,7 +40,17 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
       final ok = await remoteDataSource.markAsRead(notificationId);
       return Result.success(ok);
     } catch (e) {
-      return Result.failure(e.toString().replaceAll('Exception: ', ''));
+      return Result.failure(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  @override
+  Future<Result<int>> markAllAsRead() async {
+    try {
+      final unread = await remoteDataSource.markAllAsRead();
+      return Result.success(unread);
+    } catch (e) {
+      return Result.failure(e.toString().replaceFirst('Exception: ', ''));
     }
   }
 }

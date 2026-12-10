@@ -44,7 +44,10 @@ class _ForgotPasswordViewState extends State<ForgotPasswordView> {
         );
         Navigator.of(context).push(
           MaterialPageRoute(
-            builder: (_) => VerifyEmailView(email: email),
+            builder: (_) => VerifyEmailView(
+              email: email,
+              mode: OtpVerificationMode.passwordReset,
+            ),
           ),
         );
       } else if (vm.errorMessage != null) {

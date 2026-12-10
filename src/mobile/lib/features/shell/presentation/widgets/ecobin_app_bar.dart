@@ -3,6 +3,8 @@ import '../../../../core/constants/app_colors.dart';
 import '../../../../core/constants/app_typography.dart';
 import '../../../../core/utils/provider_helpers.dart';
 import '../../../../core/widgets/profile_avatar.dart';
+import '../../../collector_bins/presentation/widgets/collector_bin_widgets.dart';
+import '../../../notifications/presentation/viewmodels/notifications_viewmodel.dart';
 import '../../../profile/presentation/viewmodels/profile_viewmodel.dart';
 import '../../../profile/presentation/views/profile_view.dart';
 import '../../../wallet/presentation/viewmodels/wallet_viewmodel.dart';
@@ -28,6 +30,7 @@ class EcoBinAppBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     final walletPoints = context.maybeWatch<WalletViewModel>()?.availablePoints;
     final profilePhoto = context.maybeWatch<ProfileViewModel>()?.user?.profilePhotoUrl;
+    final hasNotifications = context.maybeWatch<NotificationsViewModel>() != null;
     final effectivePoints = points ?? walletPoints ?? 0;
     final effectiveAvatarUrl = avatarUrl ?? profilePhoto;
     return SafeArea(
@@ -79,6 +82,10 @@ class EcoBinAppBar extends StatelessWidget implements PreferredSizeWidget {
                       ),
                     ),
                   ),
+                  if (hasNotifications) ...[
+                    const SizedBox(width: 8),
+                    const NotificationBellButton(),
+                  ],
                   const SizedBox(width: 8),
 
                   // Avatar

@@ -19,11 +19,14 @@ namespace SmartBin.Services.Bins
         Task<ServiceBinResponseDto> ServiceBinAsync(int binId, int collectorId, CancellationToken cancellationToken = default);
         Task<List<CollectorBinDto>> GetCollectorBinsAsync(int collectorId, CancellationToken cancellationToken = default);
         Task<CollectorBinDetailsDto> GetCollectorBinDetailsAsync(int binId, int collectorId, CancellationToken cancellationToken = default);
+        Task<List<CollectorAssignedBinDto>> GetCollectorAssignedBinsAsync(int collectorId, CancellationToken cancellationToken = default);
+        Task<CollectorAssignedBinDto> GetCollectorAssignedBinDetailsAsync(int binId, int collectorId, CancellationToken cancellationToken = default);
     }
 
     public interface IIngestionService
     {
         Task<IngestItemResponseDto> IngestItemAsync(int sessionId, IngestItemRequestDto request, string? deviceKey);
         Task<IngestItemResponseDto> IngestItemByBinAsync(string binIdentifier, IngestBinItemRequestDto request, string? deviceKey);
+        Task<BinHeartbeatResponseDto> RecordHeartbeatAsync(string binIdentifier, BinHeartbeatRequestDto? request, string? deviceKey);
     }
 }

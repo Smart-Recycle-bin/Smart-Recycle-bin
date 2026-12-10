@@ -21,6 +21,10 @@ namespace SmartBin.Repositories.Bins
             CancellationToken cancellationToken = default);
         Task<List<Models.SmartBin>> GetByCollectorIdAsync(int collectorId, int maxItems, CancellationToken cancellationToken = default);
         Task<Models.SmartBin?> GetAssignedToCollectorAsync(int binId, int collectorId, CancellationToken cancellationToken = default);
+        Task<List<CollectorAssignedBinDto>> GetCollectorAssignedBinsAsync(int collectorId, int maxItems, CancellationToken cancellationToken = default);
+        Task<CollectorAssignedBinDto?> GetCollectorAssignedBinDetailsAsync(int binId, int collectorId, CancellationToken cancellationToken = default);
+        Task<Dictionary<int, Dictionary<string, int>>> GetActiveItemCountsSinceServiceAsync(IReadOnlyDictionary<int, DateTime?> lastServicedByBin, CancellationToken cancellationToken = default);
+        Task<DateTime?> GetLatestServicedAtAsync(int binId, CancellationToken cancellationToken = default);
         Task<(List<AdminBinDto> Items, int TotalItems)> GetAdminBinsPagedAsync(
             string? search,
             string? district,

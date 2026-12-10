@@ -49,6 +49,7 @@ namespace SmartBin.Services.Profile
                 PhoneNumber     = user.PhoneNumber,
                 ProfilePhotoUrl = user.ProfilePhoto,
                 Role            = role ?? string.Empty,
+                District        = user.District,
                 Points          = walletPoints
             };
         }

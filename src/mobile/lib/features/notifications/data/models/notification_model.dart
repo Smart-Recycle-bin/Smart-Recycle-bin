@@ -15,25 +15,31 @@ class NotificationModel extends NotificationEntity {
   });
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
-    final rawId = json['notificationId'];
-    final id = rawId is int ? rawId : int.tryParse(rawId?.toString() ?? '') ?? 0;
+    DateTime parseDate(dynamic value, {DateTime? fallback}) {
+      if (value is String && value.isNotEmpty) {
+        return DateTime.tryParse(value)?.toLocal() ?? (fallback ?? DateTime.now());
+      }
+      return fallback ?? DateTime.now();
+    }
+
+    DateTime? parseNullableDate(dynamic value) {
+      if (value is String && value.isNotEmpty) {
+        return DateTime.tryParse(value)?.toLocal();
+      }
+      return null;
+    }
 
     return NotificationModel(
-      notificationId: id,
-      title: json['title']?.toString() ?? '',
+      notificationId: (json['notificationId'] as num?)?.toInt() ?? 0,
+      title: json['title']?.toString() ?? 'Notification',
       message: json['message']?.toString() ?? '',
       type: json['type']?.toString() ?? 'info',
       resourceType: json['resourceType']?.toString(),
       resourceId: json['resourceId']?.toString(),
-      createdAt: DateTime.tryParse(json['createdAt']?.toString() ?? '') ??
-          DateTime.now(),
-      expiresAt: json['expiresAt'] != null
-          ? DateTime.tryParse(json['expiresAt'].toString())
-          : null,
+      createdAt: parseDate(json['createdAt']),
+      expiresAt: parseNullableDate(json['expiresAt']),
       isRead: json['isRead'] == true,
-      readAt: json['readAt'] != null
-          ? DateTime.tryParse(json['readAt'].toString())
-          : null,
+      readAt: parseNullableDate(json['readAt']),
     );
   }
 }

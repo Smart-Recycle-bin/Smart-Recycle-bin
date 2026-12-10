@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -6,11 +7,22 @@ import '../../../../core/constants/app_typography.dart';
 import '../../../../core/widgets/auth_scaffold_background.dart';
 import '../viewmodels/auth_viewmodel.dart';
 import 'login_view.dart';
+import 'reset_password_view.dart';
+
+enum OtpVerificationMode {
+  emailVerification,
+  passwordReset,
+}
 
 class VerifyEmailView extends StatefulWidget {
   final String email;
+  final OtpVerificationMode mode;
 
-  const VerifyEmailView({super.key, required this.email});
+  const VerifyEmailView({
+    super.key,
+    required this.email,
+    this.mode = OtpVerificationMode.emailVerification,
+  });
 
   @override
   State<VerifyEmailView> createState() => _VerifyEmailViewState();
@@ -20,9 +32,15 @@ class _VerifyEmailViewState extends State<VerifyEmailView> {
   final List<TextEditingController> _digitControllers =
       List.generate(5, (_) => TextEditingController());
   final List<FocusNode> _focusNodes = List.generate(5, (_) => FocusNode());
+  Timer? _cooldownTimer;
+  int _resendCooldownSeconds = 0;
+
+  bool get _isPasswordReset =>
+      widget.mode == OtpVerificationMode.passwordReset;
 
   @override
   void dispose() {
+    _cooldownTimer?.cancel();
     for (final c in _digitControllers) {
       c.dispose();
     }
@@ -34,6 +52,50 @@ class _VerifyEmailViewState extends State<VerifyEmailView> {
 
   String get _otp => _digitControllers.map((c) => c.text).join();
 
+  void _startResendCooldown() {
+    _cooldownTimer?.cancel();
+    setState(() => _resendCooldownSeconds = 60);
+    _cooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+      if (_resendCooldownSeconds <= 1) {
+        timer.cancel();
+        setState(() => _resendCooldownSeconds = 0);
+      } else {
+        setState(() => _resendCooldownSeconds--);
+      }
+    });
+  }
+
+  Future<void> _handleResend() async {
+    if (_resendCooldownSeconds > 0) return;
+
+    final vm = context.read<AuthViewModel>();
+    final success = _isPasswordReset
+        ? await vm.sendPasswordResetOtp(widget.email)
+        : await vm.resendVerificationOtp(widget.email);
+
+    if (!mounted) return;
+    if (success) {
+      _startResendCooldown();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('A new 5-digit code was sent to ${widget.email}.'),
+          backgroundColor: AppColors.primaryGreen,
+        ),
+      );
+    } else if (vm.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(vm.errorMessage!),
+          backgroundColor: AppColors.danger,
+        ),
+      );
+    }
+  }
+
   Future<void> _handleVerify() async {
     if (_otp.length < 5) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -43,10 +105,22 @@ class _VerifyEmailViewState extends State<VerifyEmailView> {
     }
 
     final vm = context.read<AuthViewModel>();
-    final success = await vm.verifyEmail(widget.email, _otp);
+    final success = _isPasswordReset
+        ? await vm.verifyResetOtp(widget.email, _otp)
+        : await vm.verifyEmail(widget.email, _otp);
 
-    if (mounted) {
-      if (success) {
+    if (!mounted) return;
+    if (success) {
+      if (_isPasswordReset) {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ResetPasswordView(
+              email: widget.email,
+              otp: _otp,
+            ),
+          ),
+        );
+      } else {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Email verified successfully! You can now log in.'),
@@ -57,14 +131,14 @@ class _VerifyEmailViewState extends State<VerifyEmailView> {
           MaterialPageRoute(builder: (_) => const LoginView()),
           (route) => false,
         );
-      } else if (vm.errorMessage != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(vm.errorMessage!),
-            backgroundColor: AppColors.danger,
-          ),
-        );
       }
+    } else if (vm.errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(vm.errorMessage!),
+          backgroundColor: AppColors.danger,
+        ),
+      );
     }
   }
 
@@ -103,7 +177,7 @@ class _VerifyEmailViewState extends State<VerifyEmailView> {
               const SizedBox(height: 36),
 
               Text(
-                'Verify Email',
+                _isPasswordReset ? 'Verify Reset Code' : 'Verify Email',
                 style: AppTypography.titlePlex.copyWith(
                   fontSize: 26,
                   color: AppColors.deepForest,
@@ -111,7 +185,9 @@ class _VerifyEmailViewState extends State<VerifyEmailView> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Please enter the 5-digit verification code sent to ${widget.email}',
+                _isPasswordReset
+                    ? 'Please enter the 5-digit password reset code sent to ${widget.email}'
+                    : 'Please enter the 5-digit verification code sent to ${widget.email}',
                 style: AppTypography.subtitlePlex.copyWith(fontSize: 13),
               ),
               const SizedBox(height: 32),
@@ -142,11 +218,17 @@ class _VerifyEmailViewState extends State<VerifyEmailView> {
                         contentPadding: EdgeInsets.zero,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: AppColors.inputBorder, width: 1.5),
+                          borderSide: const BorderSide(
+                            color: AppColors.inputBorder,
+                            width: 1.5,
+                          ),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: const BorderSide(color: AppColors.primaryGreen, width: 2),
+                          borderSide: const BorderSide(
+                            color: AppColors.primaryGreen,
+                            width: 2,
+                          ),
                         ),
                       ),
                       onChanged: (value) {
@@ -160,23 +242,65 @@ class _VerifyEmailViewState extends State<VerifyEmailView> {
                   );
                 }),
               ),
+              const SizedBox(height: 8),
 
-              // Change Email action link
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: Text(
-                    'Change Email',
-                    style: AppTypography.subtitlePlex.copyWith(
-                      color: AppColors.darkSlate,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
+              // Resend OTP and Change Email links
+              SizedBox(
+                width: double.infinity,
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 6,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: authVm.isLoading || _resendCooldownSeconds > 0
+                          ? null
+                          : _handleResend,
+                      child: Text(
+                        _resendCooldownSeconds > 0
+                            ? 'Resend in ${_resendCooldownSeconds}s'
+                            : 'Resend Code',
+                        style: AppTypography.subtitlePlex.copyWith(
+                          color: _resendCooldownSeconds > 0
+                              ? AppColors.textSecondary
+                              : AppColors.primaryGreen,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
                     ),
-                  ),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 6,
+                        ),
+                        minimumSize: Size.zero,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      ),
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(
+                        'Change Email',
+                        style: AppTypography.subtitlePlex.copyWith(
+                          color: AppColors.darkSlate,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 20),
 
               // Verify button
               ElevatedButton(
@@ -185,7 +309,10 @@ class _VerifyEmailViewState extends State<VerifyEmailView> {
                     ? const SizedBox(
                         height: 22,
                         width: 22,
-                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
                       )
                     : const Text('Verify'),
               ),

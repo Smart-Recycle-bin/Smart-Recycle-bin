@@ -19,6 +19,8 @@ class FcmService {
   bool _isRegistering = false;
   String? _lastRegisteredToken;
 
+  VoidCallback? onNotificationReceived;
+
   StreamSubscription<String>? _tokenRefreshSub;
   StreamSubscription<RemoteMessage>? _onMessageSub;
   StreamSubscription<RemoteMessage>? _onMessageOpenedAppSub;
@@ -134,10 +136,12 @@ class FcmService {
   void _handleForegroundMessage(RemoteMessage message) {
     debugPrint('Foreground message received: ${message.messageId}');
     debugPrint('Notification title: ${message.notification?.title}');
+    onNotificationReceived?.call();
   }
 
   void _handleNotificationOpenedApp(RemoteMessage message) {
     debugPrint('Notification opened app from background: ${message.messageId}');
+    onNotificationReceived?.call();
   }
 
   void _handleInitialMessage(RemoteMessage message) {

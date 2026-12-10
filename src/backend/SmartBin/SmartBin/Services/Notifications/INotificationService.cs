@@ -1,4 +1,4 @@
-﻿
+
 using SmartBin.DTOs.Notifications;
 
 namespace SmartBin.Services.Notifications
@@ -59,6 +59,10 @@ namespace SmartBin.Services.Notifications
 
         Task<bool> MarkAsReadAsync(
             int notificationId,
+            int userId,
+            CancellationToken cancellationToken = default);
+
+        Task<int> MarkAllAsReadAsync(
             int userId,
             CancellationToken cancellationToken = default);
 

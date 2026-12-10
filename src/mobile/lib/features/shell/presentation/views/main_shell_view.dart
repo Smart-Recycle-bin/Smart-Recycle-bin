@@ -8,6 +8,7 @@ import '../../../marketplace/presentation/viewmodels/marketplace_viewmodel.dart'
 import '../../../marketplace/presentation/views/marketplace_view.dart';
 import '../../../wallet/presentation/viewmodels/wallet_viewmodel.dart';
 import '../../../wallet/presentation/views/wallet_view.dart';
+import '../../../notifications/presentation/viewmodels/notifications_viewmodel.dart';
 import '../../../profile/presentation/viewmodels/profile_viewmodel.dart';
 import '../../../profile/presentation/views/profile_view.dart';
 import '../../../scan_session/presentation/views/scan_bin_view.dart';
@@ -42,6 +43,7 @@ class _MainShellViewState extends State<MainShellView> {
       if (!mounted) return;
       context.maybeRead<WalletViewModel>()?.fetchWalletData();
       context.maybeRead<ProfileViewModel>()?.fetchProfile();
+      context.maybeRead<NotificationsViewModel>()?.fetchUnreadCount();
     });
   }
 

@@ -73,7 +73,7 @@ namespace SmartBin.Controllers
             }
         }
 
-        [HttpGet("{surveyId:int}")]
+        [HttpGet("{surveyId}")]
         [ProducesResponseType(typeof(ApiResponse<SurveyDetailResponseDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -83,7 +83,7 @@ namespace SmartBin.Controllers
         [SwaggerResponseExample(StatusCodes.Status400BadRequest, SwaggerExamples.ValidationError)]
         [SwaggerResponseExample(StatusCodes.Status404NotFound, SwaggerExamples.NotFound)]
         public async Task<IActionResult> GetSurveyDetails(
-            [FromRoute] int surveyId,
+            [FromRoute] string surveyId,
             CancellationToken cancellationToken = default)
         {
             if (!TryGetCurrentUserId(out int userId))
@@ -91,9 +91,14 @@ namespace SmartBin.Controllers
                 return UnauthorizedError();
             }
 
+            if (!TryParseSurveyId(surveyId, out int parsedSurveyId))
+            {
+                return InvalidSurveyIdResponse();
+            }
+
             try
             {
-                var result = await _surveyService.GetSurveyDetailsAsync(userId, surveyId, cancellationToken);
+                var result = await _surveyService.GetSurveyDetailsAsync(userId, parsedSurveyId, cancellationToken);
                 return Ok(new
                 {
                     success = true,
@@ -106,7 +111,7 @@ namespace SmartBin.Controllers
             }
         }
 
-        [HttpPost("{surveyId:int}/submit")]
+        [HttpPost("{surveyId}/submit")]
         [ProducesResponseType(typeof(ApiResponse<SubmitSurveyCorrectionsResponseDto>), StatusCodes.Status200OK)]
         [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status400BadRequest)]
         [ProducesResponseType(typeof(ApiErrorResponse), StatusCodes.Status401Unauthorized)]
@@ -129,11 +134,7 @@ namespace SmartBin.Controllers
 
             if (!TryParseSurveyId(surveyId, out int parsedSurveyId))
             {
-                return BadRequest(new
-                {
-                    success = false,
-                    error = new { code = "VALIDATION_ERROR", message = "Invalid surveyId format." }
-                });
+                return InvalidSurveyIdResponse();
             }
 
             try
@@ -155,6 +156,12 @@ namespace SmartBin.Controllers
                 return ErrorResponse(ex);
             }
         }
+
+        private IActionResult InvalidSurveyIdResponse() => BadRequest(new
+        {
+            success = false,
+            error = new { code = "VALIDATION_ERROR", message = "Invalid surveyId format." }
+        });
 
         private bool TryGetCurrentUserId(out int userId)
         {

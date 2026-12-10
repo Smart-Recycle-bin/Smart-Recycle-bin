@@ -1,7 +1,8 @@
 import 'package:dio/dio.dart';
-import 'package:ecobin/core/config/app_config.dart';
-import 'package:ecobin/core/constants/api_endpoints.dart';
-import 'package:ecobin/core/network/api_client.dart';
+import '../../../../core/config/app_config.dart';
+import '../../../../core/constants/api_endpoints.dart';
+import '../../../../core/network/api_client.dart';
+import '../../../../core/network/dio_error_helper.dart';
 import '../models/notification_model.dart';
 
 abstract class NotificationsRemoteDataSource {
@@ -13,29 +14,14 @@ abstract class NotificationsRemoteDataSource {
   Future<int> getUnreadCount();
 
   Future<bool> markAsRead(int notificationId);
+
+  Future<int> markAllAsRead();
 }
 
 class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource {
   final ApiClient apiClient;
 
   NotificationsRemoteDataSourceImpl({required this.apiClient});
-
-  String _extractErrorMessage(dynamic data, String fallback) {
-    if (data is Map<String, dynamic>) {
-      final errorObj = data['error'];
-      if (errorObj is Map<String, dynamic>) {
-        final msg = errorObj['message'];
-        if (msg != null && msg.toString().isNotEmpty) {
-          return msg.toString();
-        }
-      } else if (errorObj is String && errorObj.isNotEmpty) {
-        return errorObj;
-      } else if (data['message'] != null) {
-        return data['message'].toString();
-      }
-    }
-    return fallback;
-  }
 
   @override
   Future<List<NotificationModel>> getNotifications({
@@ -44,23 +30,26 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
   }) async {
     if (AppConfig.useMockData) {
       await Future.delayed(const Duration(milliseconds: AppConfig.mockLatencyMs));
-      if (page > 1) return [];
+      if (page > 1) return const [];
       return [
         NotificationModel(
           notificationId: 1,
-          title: 'Points Credited',
-          message: 'You earned 45 pts for your recent recycling session!',
-          type: 'info',
+          title: 'Bin Nearly Full (85%)',
+          message: 'Tahrir Main Hub has reached 85% capacity and is ready for pickup.',
+          type: 'warning',
+          resourceType: 'SMART_BIN',
+          resourceId: '1',
           createdAt: DateTime.now().subtract(const Duration(minutes: 15)),
           isRead: false,
         ),
         NotificationModel(
           notificationId: 2,
-          title: 'Survey Available',
-          message: 'Please confirm your disposal validation survey.',
+          title: 'Points Credited',
+          message: 'You earned 45 pts for your recent recycling session!',
           type: 'info',
           createdAt: DateTime.now().subtract(const Duration(hours: 3)),
           isRead: true,
+          readAt: DateTime.now().subtract(const Duration(hours: 2)),
         ),
       ];
     }
@@ -70,25 +59,18 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
         ApiEndpoints.notifications,
         queryParameters: {'page': page, 'pageSize': pageSize},
       );
-
-      if (response.data is Map<String, dynamic> &&
-          response.data['success'] == true) {
-        final list = response.data['data'] as List? ?? [];
-        return list
-            .whereType<Map<String, dynamic>>()
-            .map(NotificationModel.fromJson)
+      if (response.data is Map && response.data['success'] == true) {
+        final rawList = response.data['data'] as List? ?? const [];
+        return rawList
+            .whereType<Map>()
+            .map((e) => NotificationModel.fromJson(Map<String, dynamic>.from(e)))
             .toList();
       }
       throw Exception(
-        _extractErrorMessage(response.data, 'Failed to load notifications'),
+        response.data['error']?['message'] ?? 'Failed to load notifications.',
       );
     } on DioException catch (e) {
-      throw Exception(
-        _extractErrorMessage(
-          e.response?.data,
-          e.message ?? 'Failed to load notifications',
-        ),
-      );
+      throw Exception(extractDioErrorMessage(e, 'Failed to load notifications.'));
     }
   }
 
@@ -99,26 +81,15 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
     }
 
     try {
-      final response = await apiClient.dio.get(
-        ApiEndpoints.notificationsUnreadCount,
-      );
-
-      if (response.data is Map<String, dynamic> &&
-          response.data['success'] == true) {
-        final data = response.data['data'] as Map<String, dynamic>?;
-        final count = data?['unreadCount'];
-        return count is int ? count : int.tryParse(count?.toString() ?? '') ?? 0;
+      final response = await apiClient.dio.get(ApiEndpoints.notificationsUnreadCount);
+      if (response.data is Map && response.data['success'] == true) {
+        return (response.data['data']?['unreadCount'] as num?)?.toInt() ?? 0;
       }
       throw Exception(
-        _extractErrorMessage(response.data, 'Failed to load unread count'),
+        response.data['error']?['message'] ?? 'Failed to load unread count.',
       );
     } on DioException catch (e) {
-      throw Exception(
-        _extractErrorMessage(
-          e.response?.data,
-          e.message ?? 'Failed to load unread count',
-        ),
-      );
+      throw Exception(extractDioErrorMessage(e, 'Failed to load unread count.'));
     }
   }
 
@@ -132,23 +103,34 @@ class NotificationsRemoteDataSourceImpl implements NotificationsRemoteDataSource
       final response = await apiClient.dio.patch(
         ApiEndpoints.markNotificationRead(notificationId),
       );
-
-      if (response.data is Map<String, dynamic> &&
-          response.data['success'] == true) {
+      if (response.data is Map && response.data['success'] == true) {
         return true;
       }
       throw Exception(
-        _extractErrorMessage(
-          response.data,
-          'Failed to mark notification as read',
-        ),
+        response.data['error']?['message'] ?? 'Failed to update notification.',
+      );
+    } on DioException catch (e) {
+      throw Exception(extractDioErrorMessage(e, 'Failed to update notification.'));
+    }
+  }
+
+  @override
+  Future<int> markAllAsRead() async {
+    if (AppConfig.useMockData) {
+      return 0;
+    }
+
+    try {
+      final response = await apiClient.dio.post(ApiEndpoints.markAllNotificationsRead);
+      if (response.data is Map && response.data['success'] == true) {
+        return (response.data['data']?['unreadCount'] as num?)?.toInt() ?? 0;
+      }
+      throw Exception(
+        response.data['error']?['message'] ?? 'Failed to mark notifications as read.',
       );
     } on DioException catch (e) {
       throw Exception(
-        _extractErrorMessage(
-          e.response?.data,
-          e.message ?? 'Failed to mark notification as read',
-        ),
+        extractDioErrorMessage(e, 'Failed to mark notifications as read.'),
       );
     }
   }

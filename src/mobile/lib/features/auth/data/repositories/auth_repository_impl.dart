@@ -100,10 +100,29 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Result<bool>> resetPassword({
+    required String email,
+    required String otp,
+    required String newPassword,
+  }) async {
+    try {
+      final success = await remoteDataSource.resetPassword(
+        email,
+        otp,
+        newPassword,
+      );
+      return Result.success(success);
+    } catch (e) {
+      return Result.failure(e.toString().replaceAll('Exception: ', ''));
+    }
+  }
+
+  @override
   Future<Result<void>> logout() async {
+    final refreshToken = tokenStorage.getRefreshToken();
     try {
       await fcmService?.unregisterCurrentDeviceToken();
-      await remoteDataSource.logout();
+      await remoteDataSource.logout(refreshToken: refreshToken);
       await tokenStorage.clear();
       return const Result.success(null);
     } catch (e) {

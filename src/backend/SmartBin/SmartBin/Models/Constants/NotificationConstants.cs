@@ -25,6 +25,7 @@ namespace SmartBin.Models.Constants
     public static class AdminNotificationSources
     {
         public const string BinOffline = "BIN_OFFLINE";
+        public const string BinOverflow = "BIN_OVERFLOW";
         public const string InspectionReport = "INSPECTION_REPORT";
         public const string DisposalSurvey = "DISPOSAL_SURVEY";
         public const string RewardStock = "REWARD_STOCK";

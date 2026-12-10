@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../../../../core/utils/result.dart';
 import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 
@@ -84,11 +85,11 @@ class AuthViewModel extends ChangeNotifier {
     );
   }
 
-  Future<bool> verifyEmail(String email, String otp) async {
+  Future<bool> _runBoolAction(Future<Result<bool>> Function() action) async {
     _setLoading(true);
     _errorMessage = null;
 
-    final result = await authRepository.verifyEmail(email: email, otp: otp);
+    final result = await action();
     _setLoading(false);
 
     return result.when(
@@ -101,22 +102,29 @@ class AuthViewModel extends ChangeNotifier {
     );
   }
 
-  Future<bool> sendPasswordResetOtp(String email) async {
-    _setLoading(true);
-    _errorMessage = null;
+  Future<bool> verifyEmail(String email, String otp) =>
+      _runBoolAction(() => authRepository.verifyEmail(email: email, otp: otp));
 
-    final result = await authRepository.sendPasswordResetOtp(email: email);
-    _setLoading(false);
+  Future<bool> resendVerificationOtp(String email) => _runBoolAction(
+        () => authRepository.resendVerificationOtp(email: email),
+      );
 
-    return result.when(
-      onSuccess: (_) => true,
-      onFailure: (error) {
-        _errorMessage = error;
-        notifyListeners();
-        return false;
-      },
-    );
-  }
+  Future<bool> sendPasswordResetOtp(String email) => _runBoolAction(
+        () => authRepository.sendPasswordResetOtp(email: email),
+      );
+
+  Future<bool> verifyResetOtp(String email, String otp) => _runBoolAction(
+        () => authRepository.verifyResetOtp(email: email, otp: otp),
+      );
+
+  Future<bool> resetPassword(String email, String otp, String newPassword) =>
+      _runBoolAction(
+        () => authRepository.resetPassword(
+          email: email,
+          otp: otp,
+          newPassword: newPassword,
+        ),
+      );
 
   void handleSessionExpired() {
     _currentUser = null;

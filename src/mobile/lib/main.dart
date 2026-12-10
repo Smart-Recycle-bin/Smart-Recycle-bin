@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 // Core
 import 'core/config/app_config.dart';
@@ -12,9 +11,20 @@ import 'core/theme/app_theme.dart';
 
 // Auth Feature
 import 'features/auth/data/datasources/auth_remote_data_source.dart';
+import 'features/auth/data/models/user_model.dart';
 import 'features/auth/data/repositories/auth_repository_impl.dart';
 import 'features/auth/presentation/viewmodels/auth_viewmodel.dart';
 import 'features/auth/presentation/views/login_view.dart';
+
+// Collector Bins Feature
+import 'features/collector_bins/data/datasources/collector_bins_remote_data_source.dart';
+import 'features/collector_bins/data/repositories/collector_bins_repository_impl.dart';
+import 'features/collector_bins/presentation/viewmodels/collector_bins_viewmodel.dart';
+
+// Notifications Feature
+import 'features/notifications/data/datasources/notifications_remote_data_source.dart';
+import 'features/notifications/data/repositories/notifications_repository_impl.dart';
+import 'features/notifications/presentation/viewmodels/notifications_viewmodel.dart';
 
 // Map & Bins Feature
 import 'features/map_bins/data/datasources/bins_remote_data_source.dart';
@@ -47,12 +57,8 @@ import 'features/profile/data/datasources/profile_remote_data_source.dart';
 import 'features/profile/data/repositories/profile_repository_impl.dart';
 import 'features/profile/presentation/viewmodels/profile_viewmodel.dart';
 
-// Notifications Feature
-import 'features/notifications/data/datasources/notifications_remote_data_source.dart';
-import 'features/notifications/data/repositories/notifications_repository_impl.dart';
-import 'features/notifications/presentation/viewmodels/notifications_viewmodel.dart';
-
 // Shell
+import 'features/shell/presentation/views/collector_shell_view.dart';
 import 'features/shell/presentation/views/main_shell_view.dart';
 
 //firebase
@@ -104,8 +110,7 @@ void main() async {
     'FCM Token obtained: ${fcmToken != null}',
   );
 
-  final sharedPrefs = await SharedPreferences.getInstance();
-  final tokenStorage = TokenStorage(sharedPrefs);
+  final tokenStorage = await TokenStorage.init();
   final navigatorKey = GlobalKey<NavigatorState>();
   final messengerKey = GlobalKey<ScaffoldMessengerState>();
   final apiClient = ApiClient(
@@ -119,7 +124,23 @@ void main() async {
   );
   await fcmService.init();
 
-  // Repositories
+  final notificationsRepository = NotificationsRepositoryImpl(
+    remoteDataSource: NotificationsRemoteDataSourceImpl(apiClient: apiClient),
+  );
+  final notificationsViewModel = NotificationsViewModel(
+    notificationsRepository: notificationsRepository,
+  );
+  fcmService.onNotificationReceived = () {
+    notificationsViewModel.fetchUnreadCount();
+  };
+
+  final collectorBinsRepository = CollectorBinsRepositoryImpl(
+    remoteDataSource: CollectorBinsRemoteDataSourceImpl(apiClient: apiClient),
+  );
+  final collectorBinsViewModel = CollectorBinsViewModel(
+    collectorBinsRepository: collectorBinsRepository,
+  );
+
   final authRepository = AuthRepositoryImpl(
     remoteDataSource: AuthRemoteDataSourceImpl(apiClient: apiClient),
     tokenStorage: tokenStorage,
@@ -128,6 +149,8 @@ void main() async {
   final authViewModel = AuthViewModel(authRepository: authRepository)..init();
 
   apiClient.onSessionExpired = () {
+    collectorBinsViewModel.clear();
+    notificationsViewModel.clear();
     authViewModel.handleSessionExpired();
     navigatorKey.currentState?.pushAndRemoveUntil(
       MaterialPageRoute(builder: (_) => const LoginView()),
@@ -165,15 +188,19 @@ void main() async {
   final profileRepository = ProfileRepositoryImpl(
     remoteDataSource: ProfileRemoteDataSourceImpl(apiClient: apiClient),
   );
-
-  final notificationsRepository = NotificationsRepositoryImpl(
-    remoteDataSource: NotificationsRemoteDataSourceImpl(apiClient: apiClient),
-  );
+  final savedUser = tokenStorage.getUserData();
+  final isCollector = savedUser != null && UserModel.fromJson(savedUser).isCollector;
 
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider<AuthViewModel>.value(value: authViewModel),
+        ChangeNotifierProvider<NotificationsViewModel>.value(
+          value: notificationsViewModel,
+        ),
+        ChangeNotifierProvider<CollectorBinsViewModel>.value(
+          value: collectorBinsViewModel,
+        ),
         ChangeNotifierProvider(
           create: (_) => MapBinsViewModel(binsRepository: binsRepository),
         ),
@@ -198,14 +225,10 @@ void main() async {
         ChangeNotifierProvider(
           create: (_) => ProfileViewModel(profileRepository: profileRepository),
         ),
-        ChangeNotifierProvider(
-          create: (_) => NotificationsViewModel(
-            notificationsRepository: notificationsRepository,
-          ),
-        ),
       ],
       child: EcoBinApp(
         isAuthenticated: tokenStorage.isAuthenticated,
+        isCollector: isCollector,
         navigatorKey: navigatorKey,
         messengerKey: messengerKey,
       ),
@@ -215,12 +238,14 @@ void main() async {
 
 class EcoBinApp extends StatelessWidget {
   final bool isAuthenticated;
+  final bool isCollector;
   final GlobalKey<NavigatorState>? navigatorKey;
   final GlobalKey<ScaffoldMessengerState>? messengerKey;
 
   const EcoBinApp({
     super.key,
     required this.isAuthenticated,
+    this.isCollector = false,
     this.navigatorKey,
     this.messengerKey,
   });
@@ -233,7 +258,9 @@ class EcoBinApp extends StatelessWidget {
       scaffoldMessengerKey: messengerKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: isAuthenticated ? const MainShellView() : const LoginView(),
+      home: isAuthenticated
+          ? (isCollector ? const CollectorShellView() : const MainShellView())
+          : const LoginView(),
     );
   }
 }

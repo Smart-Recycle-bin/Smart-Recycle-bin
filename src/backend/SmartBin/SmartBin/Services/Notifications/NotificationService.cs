@@ -278,6 +278,16 @@ namespace SmartBin.Services.Notifications
             return true;
         }
 
+        public async Task<int> MarkAllAsReadAsync(
+            int userId,
+            CancellationToken cancellationToken = default)
+        {
+            return await _notificationRepository.MarkAllAsReadForUserAsync(
+                userId,
+                DateTime.UtcNow,
+                cancellationToken);
+        }
+
 
     }
 }

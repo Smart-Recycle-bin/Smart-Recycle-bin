@@ -152,6 +152,108 @@ namespace SmartBin.Repositories.Bins
                 .FirstOrDefaultAsync(b => b.BinId == binId && b.CollectorId == collectorId, cancellationToken);
         }
 
+        public async Task<List<CollectorAssignedBinDto>> GetCollectorAssignedBinsAsync(
+            int collectorId,
+            int maxItems,
+            CancellationToken cancellationToken = default)
+        {
+            return await ProjectCollectorAssignedBins(
+                    _context.SmartBins
+                        .AsNoTracking()
+                        .Where(b => b.CollectorId == collectorId)
+                        .OrderByDescending(b => b.FillLevel)
+                        .ThenBy(b => b.BinId)
+                        .Take(maxItems))
+                .ToListAsync(cancellationToken);
+        }
+
+        public async Task<CollectorAssignedBinDto?> GetCollectorAssignedBinDetailsAsync(
+            int binId,
+            int collectorId,
+            CancellationToken cancellationToken = default)
+        {
+            return await ProjectCollectorAssignedBins(
+                    _context.SmartBins
+                        .AsNoTracking()
+                        .Where(b => b.BinId == binId && b.CollectorId == collectorId))
+                .FirstOrDefaultAsync(cancellationToken);
+        }
+
+        private static IQueryable<CollectorAssignedBinDto> ProjectCollectorAssignedBins(
+            IQueryable<Models.SmartBin> query)
+        {
+            return query.Select(b => new CollectorAssignedBinDto
+            {
+                BinId = b.BinId,
+                Name = b.Name ?? string.Empty,
+                SerialNumber = b.SerialNumber,
+                Area = b.Area,
+                District = b.District,
+                Latitude = b.Latitude,
+                Longitude = b.Longitude,
+                Status = b.Status,
+                FillLevel = b.FillLevel,
+                CapacityThresholdKg = b.CapacityThreshold,
+                LastServicedAt = b.ServiceRecords.Max(sr => (DateTime?)sr.ServicedAt),
+                AssignedAt = b.AssignedAt
+            });
+        }
+
+        public async Task<DateTime?> GetLatestServicedAtAsync(
+            int binId,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.ServiceRecords
+                .AsNoTracking()
+                .Where(sr => sr.BinId == binId)
+                .MaxAsync(sr => (DateTime?)sr.ServicedAt, cancellationToken);
+        }
+
+        public async Task<Dictionary<int, Dictionary<string, int>>> GetActiveItemCountsSinceServiceAsync(
+            IReadOnlyDictionary<int, DateTime?> lastServicedByBin,
+            CancellationToken cancellationToken = default)
+        {
+            var result = lastServicedByBin.Keys.ToDictionary(
+                id => id,
+                _ => new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase));
+
+            if (result.Count == 0)
+            {
+                return result;
+            }
+
+            var binIds = result.Keys.ToList();
+            var rows = await (
+                from di in _context.DisposalItems.AsNoTracking()
+                join ds in _context.DisposalSessions.AsNoTracking() on di.SessionId equals ds.SessionId
+                join wt in _context.WasteTypes.AsNoTracking() on di.WasteTypeId equals wt.WasteTypeId
+                where binIds.Contains(ds.BinId)
+                select new
+                {
+                    ds.BinId,
+                    WasteType = wt.Name,
+                    di.DetectedAt
+                }
+            ).ToListAsync(cancellationToken);
+
+            foreach (var row in rows)
+            {
+                if (lastServicedByBin.TryGetValue(row.BinId, out var lastServicedAt) &&
+                    lastServicedAt.HasValue &&
+                    row.DetectedAt <= lastServicedAt.Value)
+                {
+                    continue;
+                }
+
+                var counts = result[row.BinId];
+                counts[row.WasteType] = counts.TryGetValue(row.WasteType, out var existing)
+                    ? existing + 1
+                    : 1;
+            }
+
+            return result;
+        }
+
         public async Task<(List<AdminBinDto> Items, int TotalItems)> GetAdminBinsPagedAsync(
             string? search,
             string? district,

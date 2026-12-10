@@ -14,6 +14,8 @@ namespace SmartBin.DTOs.Profile
 
         public string Role { get; set; } = string.Empty;
 
+        public string? District { get; set; }
+
         public int Points { get; set; }
     }
 }

@@ -10,4 +10,6 @@ abstract class NotificationsRepository {
   Future<Result<int>> getUnreadCount();
 
   Future<Result<bool>> markAsRead(int notificationId);
+
+  Future<Result<int>> markAllAsRead();
 }

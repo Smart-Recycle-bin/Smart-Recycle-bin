@@ -11,7 +11,7 @@ class AppConfig {
   /// Override locally with `--dart-define=API_BASE_URL=http://localhost:5121/api/v1`.
   static const String apiBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://192.168.1.247:5121/api/v1',
+    defaultValue: 'https://lacewing-exotic-elf.ngrok-free.app/api/v1',
   );
 
   /// Simulated network latency for mock mode (in milliseconds)

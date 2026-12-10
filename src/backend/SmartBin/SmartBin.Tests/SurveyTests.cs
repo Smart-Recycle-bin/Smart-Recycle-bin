@@ -299,6 +299,43 @@ namespace SmartBin.Tests
             Assert.Equal(1, ledgerCount);
         }
 
+        [Fact]
+        public async Task SurveyRoutes_AcceptPrefixedSrvIdentifiers_AndRejectInvalidFormats()
+        {
+            int sessionId = await CreateSessionWithItemsAsync(_factory.Citizen1Id, SessionStatus.Terminated, createSurvey: true);
+            int surveyId = await _factory.ExecuteDbAsync(db =>
+                db.DisposalSurveys.Where(s => s.SessionId == sessionId).Select(s => s.SurveyId).FirstAsync());
+            var sessionItems = await _factory.ExecuteDbAsync(db =>
+                db.DisposalItems.Where(i => i.SessionId == sessionId).OrderBy(i => i.ItemId).ToListAsync());
+
+            using var client = _factory.CreateAuthorizedClient(_factory.Citizen1Id);
+
+            // Invalid string format should reach controller validation cleanly and return 400
+            var invalidResp = await client.GetAsync("/api/v1/surveys/srv-notanumber");
+            Assert.Equal(HttpStatusCode.BadRequest, invalidResp.StatusCode);
+
+            // Prefixed srv- identifier works on GET details
+            var detailsResp = await client.GetAsync($"/api/v1/surveys/srv-{surveyId}");
+            Assert.Equal(HttpStatusCode.OK, detailsResp.StatusCode);
+            using (var detailsDoc = JsonDocument.Parse(await detailsResp.Content.ReadAsStringAsync()))
+            {
+                Assert.Equal(surveyId, detailsDoc.RootElement.GetProperty("data").GetProperty("surveyId").GetInt32());
+            }
+
+            // Prefixed srv- identifier works on POST submit
+            _factory.Member5Inspection.CreateHandler = (req, _) => Task.FromResult(new List<int> { 901 });
+            var submitResp = await client.PostAsJsonAsync($"/api/v1/surveys/srv-{surveyId}/submit", new
+            {
+                aiRating = 4,
+                items = new[]
+                {
+                    new { itemId = sessionItems[0].ItemId, confirmedWasteType = "PLASTIC" },
+                    new { itemId = sessionItems[1].ItemId, confirmedWasteType = "PAPER" }
+                }
+            });
+            Assert.Equal(HttpStatusCode.OK, submitResp.StatusCode);
+        }
+
         private async Task<int> CreateSessionWithItemsAsync(int userId, string status, bool createSurvey)
         {
             return await _factory.ExecuteDbAsync(async db =>

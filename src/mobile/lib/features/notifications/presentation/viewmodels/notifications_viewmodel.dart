@@ -15,6 +15,7 @@ class NotificationsViewModel extends ChangeNotifier {
   bool _hasMore = true;
   bool _isLoading = false;
   bool _isLoadingMore = false;
+  bool _isMarkingAll = false;
   String? _errorMessage;
 
   List<NotificationEntity> get notifications => _notifications;
@@ -22,6 +23,7 @@ class NotificationsViewModel extends ChangeNotifier {
   bool get hasMore => _hasMore;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
+  bool get isMarkingAll => _isMarkingAll;
   String? get errorMessage => _errorMessage;
 
   Future<void> fetchUnreadCount() async {
@@ -81,31 +83,71 @@ class NotificationsViewModel extends ChangeNotifier {
     }
   }
 
-  Future<void> markAsRead(int notificationId) async {
+  Future<void> loadMore() => fetchNotifications(refresh: false);
+
+  Future<bool> markAsRead(int notificationId) async {
     final index = _notifications.indexWhere(
       (n) => n.notificationId == notificationId,
     );
-    if (index == -1 || _notifications[index].isRead) return;
-
+    if (index == -1) return false;
     final previous = _notifications[index];
-    _notifications[index] = previous.copyWith(
-      isRead: true,
-      readAt: DateTime.now(),
-    );
+    if (previous.isRead) return true;
+
+    final updated = List<NotificationEntity>.from(_notifications);
+    updated[index] = previous.copyWith(isRead: true, readAt: DateTime.now());
+    _notifications = updated;
     if (_unreadCount > 0) {
       _unreadCount--;
     }
     notifyListeners();
 
     final result = await notificationsRepository.markAsRead(notificationId);
-    result.when(
-      onSuccess: (_) {},
-      onFailure: (_) {
-        // Revert if backend call fails
-        _notifications[index] = previous;
+    return result.when(
+      onSuccess: (_) => true,
+      onFailure: (error) {
+        final reverted = List<NotificationEntity>.from(_notifications);
+        reverted[index] = previous;
+        _notifications = reverted;
         _unreadCount++;
+        _errorMessage = error;
         notifyListeners();
+        return false;
       },
     );
+  }
+
+  Future<bool> markAllAsRead() async {
+    if (_isMarkingAll) return false;
+    _isMarkingAll = true;
+    notifyListeners();
+
+    final result = await notificationsRepository.markAllAsRead();
+    _isMarkingAll = false;
+
+    return result.when(
+      onSuccess: (remainingUnread) {
+        final now = DateTime.now();
+        _notifications = _notifications
+            .map((n) => n.isRead ? n : n.copyWith(isRead: true, readAt: now))
+            .toList();
+        _unreadCount = remainingUnread;
+        notifyListeners();
+        return true;
+      },
+      onFailure: (error) {
+        _errorMessage = error;
+        notifyListeners();
+        return false;
+      },
+    );
+  }
+
+  void clear() {
+    _notifications = [];
+    _unreadCount = 0;
+    _currentPage = 1;
+    _hasMore = true;
+    _errorMessage = null;
+    notifyListeners();
   }
 }
