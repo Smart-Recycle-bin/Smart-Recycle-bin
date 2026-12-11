@@ -6,6 +6,16 @@
   max-width: 80rem;
   margin: 0 auto;
   width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  .survey-qa-page { padding: 0.5rem 0; }
+}
+
+@media (max-width: 767px) {
+  .survey-qa-page { padding: 0; gap: 1rem; }
 }
 
 .error-container {
@@ -28,6 +38,7 @@
 
 .date-filter-field {
   flex: 1 1 20rem;
+  min-width: 0;
   max-width: 30rem;
 }
 

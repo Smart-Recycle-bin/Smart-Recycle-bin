@@ -74,6 +74,8 @@
         [columns]="tableColumns"
         [data]="filteredCategories()"
         [actions]="tableActions"
+        [mobileExpandable]="true"
+        actionsWidth="16%"
         [showPagination]="false"
         [rowId]="getRowId"
         (actionClicked)="handleTableAction($event)"

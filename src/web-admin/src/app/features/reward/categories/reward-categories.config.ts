@@ -23,19 +23,23 @@ export const CATEGORY_TABLE_COLUMNS: TableColumn<RewardCategoryItem>[] = [
     key: 'name',
     label: 'Category',
     sortable: true,
+    width: '46%',
+    mobileRole: 'primary',
   },
   {
     key: 'categoryId',
     label: 'ID',
     sortable: true,
-    width: '100px',
+    width: '18%',
+    mobileRole: 'secondary',
   },
   {
     key: 'status',
     label: 'Status',
     sortable: true,
     align: 'center',
-    width: '140px',
+    width: '20%',
+    mobileRole: 'badge',
   },
 ];
 

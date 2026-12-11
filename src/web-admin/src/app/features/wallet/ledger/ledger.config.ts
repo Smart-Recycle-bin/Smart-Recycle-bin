@@ -11,49 +11,59 @@ export const LEDGER_TABLE_COLUMNS: TableColumn<LedgerRow>[] = [
   {
     key: 'transactionId',
     label: 'Transaction ID',
-    width: '140px',
+    width: '10%',
   },
   {
     key: 'timestamp',
     label: 'Timestamp',
     sortable: true,
     value: (row) => (row.timestamp ? new Date(row.timestamp).getTime() : 0),
-    width: '160px',
+    width: '12.5%',
   },
   {
     key: 'userName',
     label: 'User',
     sortable: true,
+    width: '16.5%',
   },
   {
     key: 'binId',
     label: 'Bin',
-    width: '120px',
+    width: '7%',
   },
   {
     key: 'detailText',
     label: 'Items / Detail',
+    width: '20%',
   },
   {
     key: 'pointsDelta',
     label: 'Points Delta',
     align: 'right',
     sortable: true,
-    width: '140px',
+    width: '9.5%',
   },
   {
     key: 'runningBalance',
     label: 'Balance',
     align: 'right',
     sortable: true,
-    width: '120px',
+    width: '8.5%',
   },
   {
     key: 'source',
     label: 'Type',
     sortable: true,
-    width: '170px',
+    width: '16%',
   },
+];
+
+export const LEDGER_SORT_OPTIONS: SelectOption[] = [
+  { label: 'Default order', value: '' },
+  ...LEDGER_TABLE_COLUMNS.filter((col) => col.sortable).map((col) => ({
+    label: col.label,
+    value: col.key,
+  })),
 ];
 
 export const LEDGER_TYPE_OPTIONS: SelectOption[] = [

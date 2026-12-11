@@ -2,13 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { DateOnlyPipe } from '@shared/pipes';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { Id } from '@models/common/id.model';
 import { AccountStatus } from '@models/user/account-status.enum';
 import { RecyclerListItem, RecyclerQuery } from '@models/user/recycler.view-model';
 import { RecyclersService } from '@services/user/recyclers.service';
@@ -19,18 +21,24 @@ import {
   RECYCLER_TABLE_COLUMNS,
   RECYCLER_TABLE_ACTIONS,
   RECYCLER_STATUS_OPTIONS,
+  RECYCLER_SORT_OPTIONS,
+  getRecyclerMobileActionLabel,
   getRecyclerStatusBadgeVariant,
   getRecyclerStatusLabel,
 } from './recyclers.config';
 import { PageHeader } from '@shared/components/page-header/page-header';
 import { SearchInput } from '@shared/components/form/search-input/search-input';
 import { Select } from '@shared/components/form/select/select';
-import { DataTable } from '@shared/components/table/data-table/data-table';
+import { DataTable, TableAction } from '@shared/components/table/data-table/data-table';
 import { CellTemplateDirective } from '@shared/components/table/data-table/cell-template.directive';
 import { UserCell } from '@shared/components/table/cells/user-cell/user-cell';
 import { NumberCell } from '@shared/components/table/cells/number-cell/number-cell';
 import { Badge } from '@shared/components/badge/badge';
 import { ResourceState } from '@shared/components/resource-state/resource-state';
+import { EmptyState } from '@shared/components/empty-state/empty-state';
+import { Skeleton } from '@shared/components/skeleton/skeleton';
+import { Pagination } from '@shared/components/table/pagination/pagination';
+import { Icon } from '@shared/components/icon/icon';
 import { Modal } from '@shared/components/overlay/modal/modal';
 import { ConfirmDialog } from '@shared/components/overlay/confirm-dialog/confirm-dialog';
 import { Textarea } from '@shared/components/form/textarea/textarea';
@@ -54,6 +62,10 @@ import { createPagedList } from '@shared/utils/paged-list';
     NumberCell,
     Badge,
     ResourceState,
+    EmptyState,
+    Skeleton,
+    Pagination,
+    Icon,
     Modal,
     ConfirmDialog,
     Textarea,
@@ -71,6 +83,8 @@ export class Recyclers {
   readonly tableColumns = RECYCLER_TABLE_COLUMNS;
   readonly tableActions = RECYCLER_TABLE_ACTIONS;
   readonly statusOptions = RECYCLER_STATUS_OPTIONS;
+  readonly sortOptions = RECYCLER_SORT_OPTIONS;
+  readonly getMobileActionLabel = getRecyclerMobileActionLabel;
   readonly getStatusBadgeVariant = getRecyclerStatusBadgeVariant;
   readonly getStatusLabel = getRecyclerStatusLabel;
 
@@ -87,9 +101,20 @@ export class Recyclers {
    * Action / Modal dialog state signals
    */
   readonly selectedRecycler = signal<RecyclerListItem | null>(null);
+  readonly expandedRowId = signal<Id | null>(null);
   readonly isSuspendModalOpen = signal<boolean>(false);
   readonly isUnsuspendDialogOpen = signal<boolean>(false);
   readonly isSubmitting = signal<boolean>(false);
+
+  constructor() {
+    effect(() => {
+      this.pagedList.page();
+      this.pagedList.sortBy();
+      this.pagedList.sortDir();
+      this.pagedList.filters();
+      this.expandedRowId.set(null);
+    });
+  }
 
   /**
    * Reactive form for suspension justification
@@ -121,6 +146,41 @@ export class Recyclers {
 
   handleStatusChange(status: string | number): void {
     this.pagedList.patchFilters({ status: status ? (status as AccountStatus) : undefined });
+  }
+
+  handleMobileSortFieldChange(field: string | number): void {
+    const key = String(field || '');
+    if (!key) {
+      this.pagedList.setSort(null, null);
+      return;
+    }
+    const nextDir = this.pagedList.sortDir() ?? 'asc';
+    this.pagedList.setSort(key, nextDir);
+  }
+
+  toggleExpandedRow(userId: Id): void {
+    this.expandedRowId.update((current) => (current === userId ? null : userId));
+  }
+
+  isRowExpanded(userId: Id): boolean {
+    return this.expandedRowId() === userId;
+  }
+
+  toggleMobileSortDirection(): void {
+    const key = this.pagedList.sortBy();
+    if (!key) return;
+    const nextDir = this.pagedList.sortDir() === 'asc' ? 'desc' : 'asc';
+    this.pagedList.setSort(key, nextDir);
+  }
+
+  getActionAriaLabel(action: TableAction<RecyclerListItem>, row: RecyclerListItem): string {
+    if (typeof action.ariaLabel === 'function') {
+      return action.ariaLabel(row);
+    }
+    if (action.ariaLabel) {
+      return action.ariaLabel;
+    }
+    return `${action.label} ${row.name}`;
   }
 
   handleTableAction(event: { action: string; row: RecyclerListItem }): void {

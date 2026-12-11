@@ -39,8 +39,10 @@
       />
     </div>
   } @else {
-    <div class="table-container">
+    <!-- Desktop & Tablet Table View -->
+    <div class="table-container desktop-table-view dt">
       <app-data-table
+        class="recyclers-data-table"
         ariaLabel="Recycler accounts list"
         [columns]="tableColumns"
         [data]="pagedList.items()"
@@ -65,6 +67,11 @@
             [name]="row.name"
             [subtitle]="row.userId"
           />
+        </ng-template>
+
+        <!-- Custom Email Cell Template -->
+        <ng-template appCell="email" let-row>
+          <span class="email-text" [title]="row.email">{{ row.email }}</span>
         </ng-template>
 
         <!-- Custom Available Points Cell Template -->
@@ -96,6 +103,180 @@
         </ng-template>
       </app-data-table>
     </div>
+
+    <!-- Mobile Expandable Rows View -->
+    <section class="mobile-expandable-view" aria-label="Recycler accounts list">
+      <div class="ms-bar">
+        <div class="ms-sel">
+          <app-select
+            [options]="sortOptions"
+            [value]="pagedList.sortBy() || ''"
+            [compact]="true"
+            [allowEmpty]="true"
+            placeholder="Sort by..."
+            ariaLabel="Sort recyclers by"
+            (valueChange)="handleMobileSortFieldChange($event)"
+          />
+        </div>
+        <app-button
+          variant="outline"
+          size="sm"
+          [leadingIcon]="pagedList.sortDir() === 'desc' ? 'arrow-down' : 'arrow-up'"
+          [disabled]="!pagedList.sortBy() || pagedList.loading() || pagedList.refreshing()"
+          [ariaLabel]="pagedList.sortDir() === 'desc' ? 'Sort ascending' : 'Sort descending'"
+          (clicked)="toggleMobileSortDirection()"
+        >
+          {{ pagedList.sortDir() === 'desc' ? 'Desc' : 'Asc' }}
+        </app-button>
+      </div>
+
+      @if (pagedList.loading() || pagedList.refreshing()) {
+        <div class="ex-list" aria-busy="true" aria-label="Loading recyclers">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="expandable-row sk-row">
+              <div class="ex-top">
+                <div class="sk-user">
+                  <app-skeleton variant="circular" width="32px" height="32px" />
+                  <div class="sk-txt">
+                    <app-skeleton variant="text" width="120px" height="0.875rem" />
+                    <app-skeleton variant="text" width="72px" height="0.75rem" />
+                  </div>
+                </div>
+                <app-skeleton variant="rectangular" width="72px" height="22px" />
+              </div>
+              <div class="sk-sub">
+                <app-skeleton variant="text" width="110px" height="0.75rem" />
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (pagedList.items().length === 0) {
+        <div class="ex-empty">
+          <app-empty-state
+            icon="search"
+            title="No recyclers found"
+            description="No recycler accounts match the search and status criteria."
+          />
+        </div>
+      } @else {
+        <div class="ex-list">
+          @for (row of pagedList.items(); track row.userId) {
+            <article
+              class="expandable-row"
+              [class.is-expanded]="isRowExpanded(row.userId)"
+            >
+              <button
+                type="button"
+                class="row-trigger"
+                [attr.aria-expanded]="isRowExpanded(row.userId)"
+                [attr.aria-controls]="'recycler-details-' + row.userId"
+                (click)="toggleExpandedRow(row.userId)"
+              >
+                <div class="ex-top">
+                  <div class="ex-user">
+                    <app-user-cell
+                      [name]="row.name"
+                      [subtitle]="row.userId"
+                    />
+                  </div>
+                  <div class="ex-end">
+                    <app-badge
+                      [label]="getStatusLabel(row.status)"
+                      [variant]="getStatusBadgeVariant(row.status)"
+                      [dot]="true"
+                      size="sm"
+                    />
+                    <span class="ex-chev" aria-hidden="true">
+                      <app-icon name="chevron-down" size="sm" />
+                    </span>
+                  </div>
+                </div>
+
+                <div class="ex-sub">
+                  <span class="ex-lbl">Available Points</span>
+                  <span class="ex-val">
+                    {{ (row.availablePoints | number:'1.0-0') ?? '0' }}
+                  </span>
+                </div>
+              </button>
+
+              <div
+                class="ex-col"
+                [id]="'recycler-details-' + row.userId"
+                [attr.aria-hidden]="!isRowExpanded(row.userId)"
+              >
+                <div class="ex-in">
+                  <div class="row-details-body">
+                    <dl class="ex-grid">
+                      <div class="i-item i-full">
+                        <dt class="i-lbl">Email</dt>
+                        <dd class="i-val email-text">{{ row.email }}</dd>
+                      </div>
+
+                      <div class="i-item">
+                        <dt class="i-lbl">Available Points</dt>
+                        <dd class="i-val num-val">
+                          {{ (row.availablePoints | number:'1.0-0') ?? '0' }}
+                        </dd>
+                      </div>
+
+                      <div class="i-item">
+                        <dt class="i-lbl">Lifetime Points</dt>
+                        <dd class="i-val num-val">
+                          {{ (row.lifetimePoints | number:'1.0-0') ?? '0' }}
+                        </dd>
+                      </div>
+
+                      <div class="i-item">
+                        <dt class="i-lbl">Sessions</dt>
+                        <dd class="i-val num-val">
+                          {{ row.totalSessions | number:'1.0-0' }}
+                        </dd>
+                      </div>
+
+                      <div class="i-item">
+                        <dt class="i-lbl">Joined</dt>
+                        <dd class="i-val">{{ row.joinedAt | dateOnly }}</dd>
+                      </div>
+                    </dl>
+
+                    <div class="row-actions" (click)="$event.stopPropagation()">
+                      @for (act of tableActions; track act.id) {
+                        @if (!act.visible || act.visible(row)) {
+                          <app-button
+                            size="sm"
+                            [variant]="act.variant === 'danger' ? 'danger' : 'outline'"
+                            [leadingIcon]="act.icon"
+                            [disabled]="act.disabled ? act.disabled(row) : false"
+                            [ariaLabel]="getActionAriaLabel(act, row)"
+                            (clicked)="handleTableAction({ action: act.id, row })"
+                          >
+                            {{ getMobileActionLabel(act.id) }}
+                          </app-button>
+                        }
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          }
+
+          @if (pagedList.total() !== 0) {
+            <div class="mobile-pagination-footer">
+              <app-pagination
+                [page]="pagedList.page()"
+                [pageSize]="pagedList.pageSize()"
+                [total]="pagedList.total()"
+                [currentCount]="pagedList.items().length"
+                [disabled]="pagedList.loading() || pagedList.refreshing()"
+                (pageChange)="pagedList.setPage($event)"
+              />
+            </div>
+          }
+        </div>
+      }
+    </section>
   }
 
   <!-- Suspension Justification Modal -->

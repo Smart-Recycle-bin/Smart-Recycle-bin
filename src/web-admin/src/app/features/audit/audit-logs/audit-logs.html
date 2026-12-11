@@ -118,6 +118,7 @@
           [columns]="columns"
           [data]="pagedList.items()"
           [loading]="pagedList.refreshing() || pagedList.loading()"
+          [mobileExpandable]="true"
           mode="server"
           [showPagination]="true"
           [page]="pagedList.page()"

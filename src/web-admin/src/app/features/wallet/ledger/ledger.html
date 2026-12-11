@@ -75,8 +75,10 @@
       />
     </div>
   } @else {
-    <div class="table-container">
+    <!-- Desktop & Tablet Table View -->
+    <div class="table-container desktop-table-view dt">
       <app-data-table
+        class="ledger-data-table"
         ariaLabel="Ledger transactions list"
         [columns]="tableColumns"
         [data]="pagedList.items()"
@@ -156,6 +158,177 @@
         </ng-template>
       </app-data-table>
     </div>
+
+    <!-- Mobile Expandable Rows View -->
+    <section class="mobile-expandable-view" aria-label="Ledger transactions list">
+      <div class="ms-bar">
+        <div class="ms-sel">
+          <app-select
+            [options]="sortOptions"
+            [value]="pagedList.sortBy() || ''"
+            [compact]="true"
+            [allowEmpty]="true"
+            placeholder="Sort by..."
+            ariaLabel="Sort ledger records by"
+            (valueChange)="handleMobileSortFieldChange($event)"
+          />
+        </div>
+        <app-button
+          variant="outline"
+          size="sm"
+          [leadingIcon]="pagedList.sortDir() === 'desc' ? 'arrow-down' : 'arrow-up'"
+          [disabled]="!pagedList.sortBy() || pagedList.loading() || pagedList.refreshing()"
+          [ariaLabel]="pagedList.sortDir() === 'desc' ? 'Sort ascending' : 'Sort descending'"
+          (clicked)="toggleMobileSortDirection()"
+        >
+          {{ pagedList.sortDir() === 'desc' ? 'Desc' : 'Asc' }}
+        </app-button>
+      </div>
+
+      @if (pagedList.loading() || pagedList.refreshing()) {
+        <div class="ex-list" aria-busy="true" aria-label="Loading ledger records">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="expandable-row sk-row">
+              <div class="ex-top">
+                <div class="sk-user">
+                  <app-skeleton variant="circular" width="32px" height="32px" />
+                  <div class="sk-txt">
+                    <app-skeleton variant="text" width="120px" height="0.875rem" />
+                    <app-skeleton variant="text" width="64px" height="0.75rem" />
+                  </div>
+                </div>
+                <app-skeleton variant="rectangular" width="64px" height="20px" />
+              </div>
+              <div class="sk-sub">
+                <app-skeleton variant="text" width="140px" height="0.75rem" />
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (pagedList.items().length === 0) {
+        <div class="ex-empty">
+          <app-empty-state
+            icon="search"
+            title="No ledger records found"
+            description="No transaction records match the specified search or filter parameters."
+          />
+        </div>
+      } @else {
+        <div class="ex-list">
+          @for (row of pagedList.items(); track getRowId(row)) {
+            <article
+              class="expandable-row"
+              [class.is-expanded]="isRowExpanded(row.transactionId)"
+            >
+              <button
+                type="button"
+                class="row-trigger"
+                [attr.aria-expanded]="isRowExpanded(row.transactionId)"
+                [attr.aria-controls]="'ledger-details-' + getRowId(row)"
+                (click)="toggleExpandedRow(row.transactionId)"
+              >
+                <div class="ex-top">
+                  <div class="ex-user">
+                    <app-user-cell
+                      [name]="row.userName"
+                      [subtitle]="'#' + row.userId"
+                    />
+                  </div>
+                  <div class="ex-end">
+                    <app-number-cell
+                      [value]="formatPoints(row.pointsDelta)"
+                      [tone]="getPointsTone(row.pointsDelta)"
+                    />
+                    <span class="ex-chev" aria-hidden="true">
+                      <app-icon name="chevron-down" size="sm" />
+                    </span>
+                  </div>
+                </div>
+
+                <div class="ex-sub">
+                  <app-badge
+                    [label]="getSourceLabel(row.source)"
+                    [variant]="getSourceBadgeVariant(row.source)"
+                    [dot]="true"
+                    size="sm"
+                  />
+                  <span class="ex-time">{{ row.timestamp | dateTime }}</span>
+                </div>
+              </button>
+
+              <div
+                class="ex-col"
+                [id]="'ledger-details-' + getRowId(row)"
+                [attr.aria-hidden]="!isRowExpanded(row.transactionId)"
+              >
+                <div class="ex-in">
+                  <div class="row-details-body">
+                    <dl class="ex-grid">
+                      <div class="i-item">
+                        <dt class="i-lbl">Transaction ID</dt>
+                        <dd class="i-val">
+                          <app-mono-id-cell [value]="row.transactionId" />
+                        </dd>
+                      </div>
+
+                      <div class="i-item">
+                        <dt class="i-lbl">Balance</dt>
+                        <dd class="i-val">
+                          <span class="balance-text">{{ row.runningBalance | number:'1.0-0' }}</span>
+                        </dd>
+                      </div>
+
+                      <div class="i-item">
+                        <dt class="i-lbl">Bin</dt>
+                        <dd class="i-val">
+                          <span class="bin-text">{{ row.binName ? row.binName : (row.binId ? '#' + row.binId : '—') }}</span>
+                        </dd>
+                      </div>
+
+                      <div class="i-item">
+                        <dt class="i-lbl">Timestamp</dt>
+                        <dd class="i-val">{{ row.timestamp | dateTime }}</dd>
+                      </div>
+
+                      <div class="i-item i-full">
+                        <dt class="i-lbl">Items / Detail</dt>
+                        <dd class="i-val">
+                          <div class="detail-cell">
+                            <span class="detail-text">{{ row.detailText }}</span>
+                            @if (row.isManualAdjustment || row.source === 'manual_adjustment') {
+                              <div class="manual-badge-wrapper">
+                                <app-badge
+                                  label="Manual adjustment by Admin"
+                                  variant="warning"
+                                  size="sm"
+                                />
+                              </div>
+                            }
+                          </div>
+                        </dd>
+                      </div>
+                    </dl>
+                  </div>
+                </div>
+              </div>
+            </article>
+          }
+
+          @if (pagedList.total() !== 0) {
+            <div class="mobile-pagination-footer">
+              <app-pagination
+                [page]="pagedList.page()"
+                [pageSize]="pagedList.pageSize()"
+                [total]="pagedList.total()"
+                [currentCount]="pagedList.items().length"
+                [disabled]="pagedList.loading() || pagedList.refreshing()"
+                (pageChange)="pagedList.setPage($event)"
+              />
+            </div>
+          }
+        </div>
+      }
+    </section>
   }
 
   <!-- Manual Points Adjustment Drawer -->

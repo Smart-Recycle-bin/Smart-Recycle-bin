@@ -14,6 +14,7 @@ import {
 } from '@angular/core';
 import { Icon } from '@shared/components/icon/icon';
 import { Badge, BadgeVariant } from '@shared/components/badge/badge';
+import { Button } from '@shared/components/button/button';
 import { IconButton } from '@shared/components/button/icon-button/icon-button';
 import { Checkbox } from '@shared/components/form/checkbox/checkbox';
 import { Skeleton } from '@shared/components/skeleton/skeleton';
@@ -22,15 +23,18 @@ import { Pagination } from '../pagination/pagination';
 import { CellTemplateContext, CellTemplateDirective } from './cell-template.directive';
 
 export type TableColumnKey<T> = (keyof T & string) | (string & {});
+export type MobileColumnRole = 'primary' | 'secondary' | 'badge' | 'metric' | 'detail';
 
 export interface TableColumn<T = unknown> {
   key: TableColumnKey<T>;
   label: string;
   sortable?: boolean;
   width?: string;
+  tabletWidth?: string;
   align?: 'left' | 'center' | 'right';
   type?: 'text' | 'badge' | 'number' | 'date';
   nowrap?: boolean;
+  mobileRole?: MobileColumnRole;
   badgeVariant?: ((row: T) => BadgeVariant) | Record<string, BadgeVariant>;
   value?: (row: T) => unknown;
 }
@@ -59,6 +63,7 @@ export interface TableSort {
     NgTemplateOutlet,
     Icon,
     Badge,
+    Button,
     IconButton,
     Checkbox,
     Skeleton,
@@ -87,6 +92,11 @@ export class DataTable<T = unknown> {
   readonly sortDir = input<SortDirection>(null);
   readonly rowId = input<((row: T) => string | number) | undefined>(undefined);
   readonly rowClickable = input<boolean>(false);
+  readonly adaptive = input<boolean>(false);
+  readonly mobileExpandable = input<boolean>(false);
+  readonly actionsWidth = input<string>('auto');
+  readonly tabletActionsWidth = input<string>('');
+  readonly rowActionLabel = input<string>('View details');
   readonly emptyTitle = input<string>('No records found');
   readonly emptyDescription = input<string>('There are no items to show in this view.');
 
@@ -101,6 +111,7 @@ export class DataTable<T = unknown> {
   readonly internalSortColumn = linkedSignal(() => this.sortColumn());
   readonly internalSortDir = linkedSignal(() => this.sortDir());
   readonly internalPage = linkedSignal(() => this.page());
+  readonly expandedRowKey = signal<string | number | null>(null);
   readonly selectedRowsMap = signal<Map<string | number, T>>(new Map());
   readonly selectedIds = computed(() => new Set(this.selectedRowsMap().keys()));
 
@@ -118,6 +129,14 @@ export class DataTable<T = unknown> {
         this.internalPage.set(1);
       }
       this.prevDataLength = len;
+    });
+
+    effect(() => {
+      this.displayData();
+      this.internalPage();
+      this.internalSortColumn();
+      this.internalSortDir();
+      this.expandedRowKey.set(null);
     });
 
     effect(() => {
@@ -220,6 +239,57 @@ export class DataTable<T = unknown> {
       (this.selectable() ? 1 : 0) +
       (this.actions().length > 0 ? 1 : 0)
     );
+  });
+
+  readonly sortableColumns = computed(() => this.columns().filter((c) => c.sortable));
+
+  readonly mobilePrimaryCol = computed<TableColumn<T> | null>(() => {
+    const cols = this.columns();
+    return cols.find((c) => c.mobileRole === 'primary') ?? cols[0] ?? null;
+  });
+
+  readonly mobileBadgeCol = computed<TableColumn<T> | null>(() => {
+    const cols = this.columns();
+    return (
+      cols.find((c) => c.mobileRole === 'badge') ??
+      cols.find((c) => c.key === 'status' || c.type === 'badge') ??
+      null
+    );
+  });
+
+  readonly mobileSecondaryCol = computed<TableColumn<T> | null>(() => {
+    const primary = this.mobilePrimaryCol();
+    const badge = this.mobileBadgeCol();
+    const cols = this.columns();
+    return (
+      cols.find(
+        (c) => c.mobileRole === 'secondary' && c !== primary && c !== badge
+      ) ?? null
+    );
+  });
+
+  readonly mobileMetricCol = computed<TableColumn<T> | null>(() => {
+    const primary = this.mobilePrimaryCol();
+    const badge = this.mobileBadgeCol();
+    const secondary = this.mobileSecondaryCol();
+    const cols = this.columns();
+    return (
+      cols.find(
+        (c) =>
+          c.mobileRole === 'metric' &&
+          c !== primary &&
+          c !== badge &&
+          c !== secondary
+      ) ??
+      cols.find((c) => c !== primary && c !== badge && c !== secondary) ??
+      null
+    );
+  });
+
+  readonly mobileDetailColumns = computed<TableColumn<T>[]>(() => {
+    const primary = this.mobilePrimaryCol();
+    const badge = this.mobileBadgeCol();
+    return this.columns().filter((c) => c !== primary && c !== badge);
   });
 
   getRowKey(row: T): string | number {
@@ -386,6 +456,46 @@ export class DataTable<T = unknown> {
 
   handleAction(actionId: string, row: T): void {
     this.actionClicked.emit({ action: actionId, row });
+  }
+
+  toggleMobileRow(row: T): void {
+    const key = this.getRowKey(row);
+    this.expandedRowKey.update((current) => (current === key ? null : key));
+  }
+
+  isMobileRowExpanded(row: T): boolean {
+    return this.expandedRowKey() === this.getRowKey(row);
+  }
+
+  handleMobileSortFieldChange(event: Event): void {
+    const key = (event.target as HTMLSelectElement).value || null;
+    if (!key) {
+      this.internalSortColumn.set(null);
+      this.internalSortDir.set(null);
+      if (this.mode() === 'client') {
+        this.internalPage.set(1);
+      }
+      this.sortChange.emit({ key: null, dir: null });
+      return;
+    }
+    const nextDir: SortDirection = this.internalSortDir() ?? 'asc';
+    this.internalSortColumn.set(key);
+    this.internalSortDir.set(nextDir);
+    if (this.mode() === 'client') {
+      this.internalPage.set(1);
+    }
+    this.sortChange.emit({ key, dir: nextDir });
+  }
+
+  toggleMobileSortDirection(): void {
+    const key = this.internalSortColumn();
+    if (!key) return;
+    const nextDir: SortDirection = this.internalSortDir() === 'asc' ? 'desc' : 'asc';
+    this.internalSortDir.set(nextDir);
+    if (this.mode() === 'client') {
+      this.internalPage.set(1);
+    }
+    this.sortChange.emit({ key, dir: nextDir });
   }
 
   isActionVisible(act: TableAction<T>, row: T): boolean {

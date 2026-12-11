@@ -9,7 +9,16 @@
   gap: 1.5rem;
   padding: 1.5rem;
   width: 100%;
+  min-width: 0;
   box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  .review-queue-page { padding: 0.5rem 0; }
+}
+
+@media (max-width: 767px) {
+  .review-queue-page { padding: 0; gap: 1rem; }
 }
 
 /* Summary Cards Grid */
@@ -164,6 +173,7 @@
 
 .filter-item {
   width: 100%;
+  min-width: 0;
 }
 
 .table-container {

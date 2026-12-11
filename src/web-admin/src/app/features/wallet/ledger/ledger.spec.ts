@@ -348,4 +348,60 @@ describe('Ledger Component', () => {
     expect(getLedgerSourceLabel(LedgerSource.ManualAdjustment)).toBe('Manual adjustment');
     expect(getLedgerSourceLabel(LedgerSource.VoucherRedemption)).toBe('Redemption debit');
   });
+
+  it('renders mobile expandable rows with accordion behavior and full transaction details without duplicating API calls', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const rows = el.querySelectorAll('.mobile-expandable-view .expandable-row');
+    expect(rows.length).toBe(MOCK_LEDGER_ROWS.length);
+    expect(ledgerServiceSpy.getLedger).toHaveBeenCalledTimes(1);
+
+    const firstTrigger = rows[0].querySelector('.row-trigger') as HTMLButtonElement;
+    const secondTrigger = rows[1].querySelector('.row-trigger') as HTMLButtonElement;
+    expect(firstTrigger.getAttribute('aria-expanded')).toBe('false');
+    expect(firstTrigger.textContent).toContain(MOCK_LEDGER_ROWS[0].userName);
+    expect(firstTrigger.textContent).toContain('+85');
+
+    firstTrigger.click();
+    fixture.detectChanges();
+    expect(firstTrigger.getAttribute('aria-expanded')).toBe('true');
+    expect(rows[0].classList.contains('is-expanded')).toBe(true);
+    expect(rows[0].querySelector('.row-details-body')?.textContent).toContain(MOCK_LEDGER_ROWS[0].detailText);
+    expect(rows[0].querySelector('.row-details-body')?.textContent).toContain('4,820');
+
+    secondTrigger.click();
+    fixture.detectChanges();
+    expect(firstTrigger.getAttribute('aria-expanded')).toBe('false');
+    expect(secondTrigger.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('resets expanded ledger row on sorting/pagination and shows mobile empty state when no records match', () => {
+    ledgerServiceSpy.getLedger.mockClear();
+
+    component.toggleExpandedRow(MOCK_LEDGER_ROWS[0].transactionId);
+    expect(component.isRowExpanded(MOCK_LEDGER_ROWS[0].transactionId)).toBe(true);
+
+    component.handleMobileSortFieldChange('pointsDelta');
+    fixture.detectChanges();
+    expect(component.pagedList.sortBy()).toBe('pointsDelta');
+    expect(component.pagedList.sortDir()).toBe('desc');
+    expect(component.expandedRowId()).toBeNull();
+
+    component.toggleExpandedRow(MOCK_LEDGER_ROWS[0].transactionId);
+    component.pagedList.setPage(2);
+    fixture.detectChanges();
+    expect(component.expandedRowId()).toBeNull();
+
+    component.toggleMobileSortDirection();
+    expect(component.pagedList.sortDir()).toBe('asc');
+
+    ledgerServiceSpy.getLedger.mockReturnValueOnce(
+      of({ items: [], page: 1, pageSize: 10, totalItems: 0, totalPages: 0 })
+    );
+    component.pagedList.reload();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.mobile-expandable-view app-empty-state')).toBeTruthy();
+    expect(el.querySelector('.mobile-pagination-footer')).toBeNull();
+  });
 });

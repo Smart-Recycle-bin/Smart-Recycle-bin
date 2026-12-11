@@ -25,7 +25,7 @@ export type TopbarMenuItem = DropdownMenuItem;
 
 @Component({
   selector: 'app-topbar',
-  imports: [Icon, Avatar, SearchInput, DropdownMenu, NotificationsPanel, TooltipDirective],
+  imports: [Icon, Avatar, DropdownMenu, NotificationsPanel, TooltipDirective],
   templateUrl: './topbar.html',
   styleUrl: './topbar.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

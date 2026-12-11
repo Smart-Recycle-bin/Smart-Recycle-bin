@@ -133,6 +133,8 @@
         (pageChange)="pagedList.setPage($event)"
         (sortChange)="pagedList.setSort($event.key, $event.dir)"
         [rowClickable]="true"
+        [mobileExpandable]="true"
+        rowActionLabel="Open report"
         (rowClick)="navigateToDetail($event)"
         emptyTitle="No inspection reports found"
         emptyDescription="There are no flagged inspection reports matching the selected filters."

@@ -249,4 +249,83 @@ describe('Recyclers Component', () => {
     expect(getRecyclerStatusLabel(AccountStatus.Suspended)).toBe('Suspended');
     expect(getRecyclerStatusLabel(AccountStatus.Banned)).toBe('Banned');
   });
+
+  it('renders mobile expandable rows with accordion expand/collapse and triggers actions without toggling expansion', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const rows = el.querySelectorAll('.mobile-expandable-view .expandable-row');
+    expect(rows.length).toBe(MOCK_RECYCLERS.length);
+    expect(recyclersServiceSpy.getRecyclers).toHaveBeenCalledTimes(1);
+
+    const firstTrigger = rows[0].querySelector('.row-trigger') as HTMLButtonElement;
+    const secondTrigger = rows[1].querySelector('.row-trigger') as HTMLButtonElement;
+    expect(firstTrigger.getAttribute('aria-expanded')).toBe('false');
+    expect(rows[0].classList.contains('is-expanded')).toBe(false);
+
+    // Collapsed summary includes name, userId, status badge, availablePoints
+    expect(firstTrigger.textContent).toContain(MOCK_RECYCLERS[0].name);
+    expect(firstTrigger.textContent).toContain(String(MOCK_RECYCLERS[0].userId));
+    expect(firstTrigger.textContent).toContain('Active');
+    expect(firstTrigger.textContent).toContain('4,820');
+
+    // Expand first row
+    firstTrigger.click();
+    fixture.detectChanges();
+    expect(firstTrigger.getAttribute('aria-expanded')).toBe('true');
+    expect(rows[0].classList.contains('is-expanded')).toBe(true);
+    expect(rows[0].querySelector('.row-details-body')?.textContent).toContain(MOCK_RECYCLERS[0].email);
+
+    // Clicking Suspend opens modal without collapsing the row
+    const suspendBtn = Array.from(rows[0].querySelectorAll('.row-actions button')).find(
+      (btn) => btn.textContent?.includes('Suspend')
+    ) as HTMLButtonElement | undefined;
+    expect(suspendBtn).toBeTruthy();
+    suspendBtn!.click();
+    fixture.detectChanges();
+
+    expect(component.isSuspendModalOpen()).toBe(true);
+    expect(component.selectedRecycler()?.userId).toBe(MOCK_RECYCLERS[0].userId);
+    expect(component.isRowExpanded(MOCK_RECYCLERS[0].userId)).toBe(true);
+
+    // Expanding second row collapses first row
+    secondTrigger.click();
+    fixture.detectChanges();
+    expect(firstTrigger.getAttribute('aria-expanded')).toBe('false');
+    expect(secondTrigger.getAttribute('aria-expanded')).toBe('true');
+
+    // Clicking second row again collapses it
+    secondTrigger.click();
+    fixture.detectChanges();
+    expect(secondTrigger.getAttribute('aria-expanded')).toBe('false');
+  });
+
+  it('resets expanded row on pagination/sorting/filtering and shows mobile empty state when no items match', () => {
+    recyclersServiceSpy.getRecyclers.mockClear();
+
+    component.toggleExpandedRow(MOCK_RECYCLERS[0].userId);
+    expect(component.isRowExpanded(MOCK_RECYCLERS[0].userId)).toBe(true);
+
+    component.handleMobileSortFieldChange('availablePoints');
+    fixture.detectChanges();
+    expect(component.pagedList.sortBy()).toBe('availablePoints');
+    expect(component.pagedList.sortDir()).toBe('asc');
+    expect(component.expandedRowId()).toBeNull();
+
+    component.toggleExpandedRow(MOCK_RECYCLERS[0].userId);
+    component.pagedList.setPage(2);
+    fixture.detectChanges();
+    expect(component.expandedRowId()).toBeNull();
+
+    component.toggleMobileSortDirection();
+    expect(component.pagedList.sortDir()).toBe('desc');
+
+    recyclersServiceSpy.getRecyclers.mockReturnValueOnce(
+      of({ items: [], page: 1, pageSize: 10, totalItems: 0, totalPages: 0 })
+    );
+    component.pagedList.reload();
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.mobile-expandable-view app-empty-state')).toBeTruthy();
+    expect(el.querySelector('.mobile-pagination-footer')).toBeNull();
+  });
 });

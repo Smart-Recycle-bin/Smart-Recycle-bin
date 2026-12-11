@@ -9,7 +9,16 @@
   gap: 1.5rem;
   padding: 1.5rem;
   width: 100%;
+  min-width: 0;
   box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  .collectors-page { padding: 0.5rem 0; }
+}
+
+@media (max-width: 767px) {
+  .collectors-page { padding: 0; gap: 1rem; }
 }
 
 .header-action-container {
@@ -24,6 +33,16 @@
   color: var(--text-muted);
   max-width: 320px;
   text-align: right;
+}
+
+@media (max-width: 640px) {
+  .header-action-container {
+    align-items: flex-start;
+  }
+
+  .header-helper-text {
+    text-align: left;
+  }
 }
 
 .filters-card {
@@ -48,6 +67,7 @@
 
 .filter-item {
   width: 100%;
+  min-width: 0;
 }
 
 .table-container {

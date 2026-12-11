@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -29,6 +30,7 @@ import {
   LEDGER_TYPE_OPTIONS,
   LEDGER_ENTRY_TYPE_OPTIONS,
   ADJUSTMENT_TYPE_OPTIONS,
+  LEDGER_SORT_OPTIONS,
   formatSignedPoints,
   getPointsTone,
   getLedgerSourceBadgeVariant,
@@ -47,6 +49,10 @@ import { MonoIdCell } from '@shared/components/table/cells/mono-id-cell/mono-id-
 import { NumberCell } from '@shared/components/table/cells/number-cell/number-cell';
 import { Badge } from '@shared/components/badge/badge';
 import { ResourceState } from '@shared/components/resource-state/resource-state';
+import { EmptyState } from '@shared/components/empty-state/empty-state';
+import { Skeleton } from '@shared/components/skeleton/skeleton';
+import { Pagination } from '@shared/components/table/pagination/pagination';
+import { Icon } from '@shared/components/icon/icon';
 import { Drawer } from '@shared/components/overlay/drawer/drawer';
 import { ConfirmDialog } from '@shared/components/overlay/confirm-dialog/confirm-dialog';
 import { SegmentedControl } from '@shared/components/segmented-control/segmented-control';
@@ -77,6 +83,10 @@ import { createPagedList } from '@shared/utils/paged-list';
     NumberCell,
     Badge,
     ResourceState,
+    EmptyState,
+    Skeleton,
+    Pagination,
+    Icon,
     Drawer,
     ConfirmDialog,
     SegmentedControl,
@@ -100,6 +110,7 @@ export class Ledger {
   readonly typeOptions = LEDGER_TYPE_OPTIONS;
   readonly entryTypeOptions = LEDGER_ENTRY_TYPE_OPTIONS;
   readonly adjustmentTypeOptions = ADJUSTMENT_TYPE_OPTIONS;
+  readonly sortOptions = LEDGER_SORT_OPTIONS;
   readonly formatPoints = formatSignedPoints;
   readonly getPointsTone = getPointsTone;
   readonly getSourceBadgeVariant = getLedgerSourceBadgeVariant;
@@ -119,6 +130,17 @@ export class Ledger {
   });
 
   readonly dateRange = signal<DateRangeValue>({ from: null, to: null });
+  readonly expandedRowId = signal<Id | null>(null);
+
+  constructor() {
+    effect(() => {
+      this.pagedList.page();
+      this.pagedList.sortBy();
+      this.pagedList.sortDir();
+      this.pagedList.filters();
+      this.expandedRowId.set(null);
+    });
+  }
 
   /**
    * Manual Adjustment Drawer state
@@ -275,6 +297,31 @@ export class Ledger {
       from: range.from || undefined,
       to: range.to || undefined,
     });
+  }
+
+  handleMobileSortFieldChange(field: string | number): void {
+    const key = String(field || '');
+    if (!key) {
+      this.pagedList.setSort(null, null);
+      return;
+    }
+    const nextDir = this.pagedList.sortDir() ?? 'desc';
+    this.pagedList.setSort(key, nextDir);
+  }
+
+  toggleExpandedRow(transactionId: Id): void {
+    this.expandedRowId.update((current) => (current === transactionId ? null : transactionId));
+  }
+
+  isRowExpanded(transactionId: Id): boolean {
+    return this.expandedRowId() === transactionId;
+  }
+
+  toggleMobileSortDirection(): void {
+    const key = this.pagedList.sortBy();
+    if (!key) return;
+    const nextDir = this.pagedList.sortDir() === 'asc' ? 'desc' : 'asc';
+    this.pagedList.setSort(key, nextDir);
   }
 
   /**

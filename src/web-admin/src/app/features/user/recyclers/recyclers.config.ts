@@ -9,44 +9,70 @@ export const RECYCLER_TABLE_COLUMNS: TableColumn<RecyclerListItem>[] = [
     key: 'name',
     label: 'User',
     sortable: true,
+    width: '18.5%',
   },
   {
     key: 'email',
     label: 'Email',
     sortable: true,
+    width: '20%',
   },
   {
     key: 'availablePoints',
     label: 'Available Points',
     sortable: true,
     align: 'right',
+    width: '11.5%',
   },
   {
     key: 'lifetimePoints',
     label: 'Lifetime Points',
     sortable: true,
     align: 'right',
+    width: '11.5%',
   },
   {
     key: 'totalSessions',
     label: 'Sessions',
     sortable: true,
     align: 'right',
+    width: '9%',
   },
   {
     key: 'status',
     label: 'Status',
     sortable: true,
-    width: '140px',
+    width: '11%',
   },
   {
     key: 'joinedAt',
     label: 'Joined',
     sortable: true,
     value: (row) => (row.joinedAt ? new Date(row.joinedAt).getTime() : 0),
-    width: '140px',
+    width: '9%',
   },
 ];
+
+export const RECYCLER_SORT_OPTIONS: SelectOption[] = [
+  { label: 'Default order', value: '' },
+  ...RECYCLER_TABLE_COLUMNS.filter((col) => col.sortable).map((col) => ({
+    label: col.label,
+    value: col.key,
+  })),
+];
+
+export function getRecyclerMobileActionLabel(actionId: string): string {
+  switch (actionId) {
+    case 'view':
+      return 'View';
+    case 'suspend':
+      return 'Suspend';
+    case 'unsuspend':
+      return 'Reactivate';
+    default:
+      return actionId;
+  }
+}
 
 export const RECYCLER_TABLE_ACTIONS: TableAction<RecyclerListItem>[] = [
   {

@@ -9,7 +9,16 @@
   gap: 1.5rem;
   padding: 1.5rem;
   width: 100%;
+  min-width: 0;
   box-sizing: border-box;
+}
+
+@media (max-width: 1024px) {
+  .bins-page { padding: 0.5rem 0; }
+}
+
+@media (max-width: 767px) {
+  .bins-page { padding: 0; gap: 1rem; }
 }
 
 .filters-card {
@@ -28,18 +37,19 @@
 
 @media (min-width: 640px) {
   .filters-grid {
-    grid-template-columns: 1.5fr 1fr;
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   }
 }
 
 @media (min-width: 1024px) {
   .filters-grid {
-    grid-template-columns: 2fr 1fr 1fr 1fr;
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
   }
 }
 
 .filter-item {
   width: 100%;
+  min-width: 0;
 }
 
 .table-container {

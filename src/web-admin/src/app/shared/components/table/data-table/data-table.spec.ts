@@ -374,4 +374,94 @@ describe('DataTable', () => {
       expect(host.clickedRows.length).toBe(0);
     });
   });
+
+  describe('Mobile expandable rows & adaptive mode', () => {
+    let fixture: ComponentFixture<DataTable<DemoRow>>;
+    let component: DataTable<DemoRow>;
+
+    const columns: TableColumn<DemoRow>[] = [
+      { key: 'uid', label: 'Bin ID', sortable: true, width: '20%', mobileRole: 'secondary' },
+      { key: 'name', label: 'Name', sortable: true, width: '35%', mobileRole: 'primary' },
+      { key: 'fill', label: 'Fill', sortable: true, width: '20%', type: 'number', mobileRole: 'metric' },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'badge',
+        width: '25%',
+        mobileRole: 'badge',
+        badgeVariant: STATUS_BADGE_MAP,
+      },
+    ];
+
+    beforeEach(async () => {
+      await TestBed.configureTestingModule({
+        imports: [DataTable],
+      }).compileComponents();
+
+      fixture = TestBed.createComponent(DataTable<DemoRow>);
+      component = fixture.componentInstance;
+      fixture.componentRef.setInput('columns', columns);
+      fixture.componentRef.setInput('data', DEMO_DATA);
+      fixture.componentRef.setInput('rowId', (row: DemoRow) => row.uid);
+      fixture.componentRef.setInput('mobileExpandable', true);
+      fixture.componentRef.setInput('actions', [{ id: 'edit', icon: 'pencil', label: 'Edit bin' }]);
+      fixture.componentRef.setInput('pageSize', 2);
+      await fixture.whenStable();
+      fixture.detectChanges();
+    });
+
+    it('renders mobile expandable rows with accordion behavior and resets on page/sort', () => {
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('.table-container')?.classList.contains('is-adaptive')).toBe(true);
+      expect(el.querySelector('.table-container')?.classList.contains('has-mobile-expandable')).toBe(true);
+
+      const rows = el.querySelectorAll('.dt-ex-row');
+      expect(rows.length).toBe(2);
+
+      const firstTrigger = rows[0].querySelector('.dt-row-trigger') as HTMLButtonElement;
+      const secondTrigger = rows[1].querySelector('.dt-row-trigger') as HTMLButtonElement;
+      expect(firstTrigger.getAttribute('aria-expanded')).toBe('false');
+
+      firstTrigger.click();
+      fixture.detectChanges();
+      expect(firstTrigger.getAttribute('aria-expanded')).toBe('true');
+      expect(rows[0].classList.contains('is-expanded')).toBe(true);
+
+      // Action click emits action without toggling expansion
+      const actionEvents: { action: string; row: DemoRow }[] = [];
+      component.actionClicked.subscribe((e) => actionEvents.push(e));
+      const editBtn = rows[0].querySelector('.dt-row-actions button') as HTMLButtonElement;
+      editBtn.click();
+      fixture.detectChanges();
+      expect(actionEvents.length).toBe(1);
+      expect(firstTrigger.getAttribute('aria-expanded')).toBe('true');
+
+      // Expanding second row collapses first
+      secondTrigger.click();
+      fixture.detectChanges();
+      expect(firstTrigger.getAttribute('aria-expanded')).toBe('false');
+      expect(secondTrigger.getAttribute('aria-expanded')).toBe('true');
+
+      // Changing page resets expansion
+      component.handlePageChange(2);
+      fixture.detectChanges();
+      expect(component.expandedRowKey()).toBeNull();
+    });
+
+    it('renders row-click action button when rowClickable is true and no actions exist', async () => {
+      const clicked: DemoRow[] = [];
+      component.rowClick.subscribe((r) => clicked.push(r));
+      fixture.componentRef.setInput('actions', []);
+      fixture.componentRef.setInput('rowClickable', true);
+      fixture.componentRef.setInput('rowActionLabel', 'Open report');
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const el = fixture.nativeElement as HTMLElement;
+      const openBtn = el.querySelector('.dt-row-actions button') as HTMLButtonElement;
+      expect(openBtn.textContent).toContain('Open report');
+      openBtn.click();
+      expect(clicked.length).toBe(1);
+    });
+  });
 });

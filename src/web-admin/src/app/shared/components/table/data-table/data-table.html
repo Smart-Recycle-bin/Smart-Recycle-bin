@@ -1,4 +1,9 @@
-<div class="table-container" [class.has-sticky-header]="stickyHeader()">
+<div
+  class="table-container"
+  [class.has-sticky-header]="stickyHeader()"
+  [class.is-adaptive]="adaptive() || mobileExpandable()"
+  [class.has-mobile-expandable]="mobileExpandable()"
+>
   <div class="table-scroll">
     <table class="data-table" [attr.aria-label]="ariaLabel()">
       <thead [class.is-sticky]="stickyHeader()">
@@ -20,6 +25,8 @@
               [class]="
                 'th-cell align-' + (col.align || 'left') + (col.sortable ? ' is-sortable' : '')
               "
+              [style.--col-w]="col.width || 'auto'"
+              [style.--col-tw]="col.tabletWidth || col.width || 'auto'"
               [style.width]="col.width || 'auto'"
               [attr.aria-sort]="getAriaSort(col)"
             >
@@ -59,7 +66,14 @@
           }
 
           @if (actions().length > 0) {
-            <th class="th-actions align-right" scope="col">{{ actionsLabel() }}</th>
+            <th
+              class="th-actions align-right"
+              scope="col"
+              [style.--col-tw]="tabletActionsWidth() || actionsWidth()"
+              [style.width]="actionsWidth()"
+            >
+              {{ actionsLabel() }}
+            </th>
           }
         </tr>
       </thead>
@@ -174,6 +188,211 @@
       </tbody>
     </table>
   </div>
+
+  @if (mobileExpandable()) {
+    <div class="dt-mobile-view" [attr.aria-label]="ariaLabel()">
+      @if (sortableColumns().length > 0) {
+        <div class="dt-ms-bar">
+          <div class="dt-ms-sel-wrap">
+            <select
+              class="dt-ms-sel"
+              aria-label="Sort rows by"
+              [value]="internalSortColumn() || ''"
+              (change)="handleMobileSortFieldChange($event)"
+            >
+              <option value="">Default order</option>
+              @for (col of sortableColumns(); track col.key) {
+                <option [value]="col.key">{{ col.label }}</option>
+              }
+            </select>
+            <span class="dt-ms-chev" aria-hidden="true">
+              <app-icon name="chevron-down" size="sm" />
+            </span>
+          </div>
+          <app-button
+            variant="outline"
+            size="sm"
+            [leadingIcon]="internalSortDir() === 'desc' ? 'arrow-down' : 'arrow-up'"
+            [disabled]="!internalSortColumn() || loading()"
+            [ariaLabel]="internalSortDir() === 'desc' ? 'Sort ascending' : 'Sort descending'"
+            (clicked)="toggleMobileSortDirection()"
+          >
+            {{ internalSortDir() === 'desc' ? 'Desc' : 'Asc' }}
+          </app-button>
+        </div>
+      }
+
+      @if (loading()) {
+        <div class="dt-ex-list" aria-busy="true" aria-label="Loading records">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="dt-ex-row dt-sk-row">
+              <div class="dt-ex-top">
+                <app-skeleton variant="text" width="55%" height="1rem" />
+                <app-skeleton variant="rectangular" width="68px" height="22px" />
+              </div>
+              <app-skeleton variant="text" width="40%" height="0.75rem" />
+            </div>
+          }
+        </div>
+      } @else if (displayData().length === 0) {
+        <div class="dt-empty-wrap">
+          <app-empty-state
+            icon="search"
+            [title]="emptyTitle()"
+            [description]="emptyDescription()"
+          />
+        </div>
+      } @else {
+        <div class="dt-ex-list">
+          @for (row of displayData(); track getRowKey(row)) {
+            <article class="dt-ex-row" [class.is-expanded]="isMobileRowExpanded(row)">
+              <button
+                type="button"
+                class="dt-row-trigger"
+                [attr.aria-expanded]="isMobileRowExpanded(row)"
+                [attr.aria-controls]="'dt-details-' + getRowKey(row)"
+                (click)="toggleMobileRow(row)"
+              >
+                <div class="dt-ex-top">
+                  <div class="dt-ex-primary">
+                    @if (mobilePrimaryCol(); as pCol) {
+                      @if (templateMap().get(pCol.key); as pTpl) {
+                        <ng-container
+                          [ngTemplateOutlet]="pTpl"
+                          [ngTemplateOutletContext]="{ $implicit: row, row: row, column: pCol.key, index: $index }"
+                        />
+                      } @else if (pCol.type === 'badge') {
+                        <app-badge [variant]="resolveBadgeVariant(pCol, row)" size="sm" [dot]="true">
+                          {{ getCellValue(row, pCol) }}
+                        </app-badge>
+                      } @else {
+                        <span class="dt-primary-text">{{ getCellValue(row, pCol) }}</span>
+                      }
+                    }
+                  </div>
+                  <div class="dt-ex-end">
+                    @if (mobileBadgeCol(); as bCol) {
+                      @if (templateMap().get(bCol.key); as bTpl) {
+                        <ng-container
+                          [ngTemplateOutlet]="bTpl"
+                          [ngTemplateOutletContext]="{ $implicit: row, row: row, column: bCol.key, index: $index }"
+                        />
+                      } @else {
+                        <app-badge [variant]="resolveBadgeVariant(bCol, row)" size="sm" [dot]="true">
+                          {{ getCellValue(row, bCol) }}
+                        </app-badge>
+                      }
+                    }
+                    <span class="dt-ex-chev" aria-hidden="true">
+                      <app-icon name="chevron-down" size="sm" />
+                    </span>
+                  </div>
+                </div>
+
+                @if (mobileMetricCol() || mobileSecondaryCol()) {
+                  <div class="dt-ex-sub">
+                    @if (mobileSecondaryCol(); as sCol) {
+                      <div class="dt-sub-item">
+                        <span class="dt-sub-lbl">{{ sCol.label }}:</span>
+                        @if (templateMap().get(sCol.key); as sTpl) {
+                          <ng-container
+                            [ngTemplateOutlet]="sTpl"
+                            [ngTemplateOutletContext]="{ $implicit: row, row: row, column: sCol.key, index: $index }"
+                          />
+                        } @else {
+                          <span class="dt-sub-val">{{ getCellValue(row, sCol) }}</span>
+                        }
+                      </div>
+                    }
+                    @if (mobileMetricCol(); as mCol) {
+                      <div class="dt-sub-item">
+                        <span class="dt-sub-lbl">{{ mCol.label }}:</span>
+                        @if (templateMap().get(mCol.key); as mTpl) {
+                          <ng-container
+                            [ngTemplateOutlet]="mTpl"
+                            [ngTemplateOutletContext]="{ $implicit: row, row: row, column: mCol.key, index: $index }"
+                          />
+                        } @else {
+                          <span class="dt-sub-val">{{ getCellValue(row, mCol) }}</span>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </button>
+
+              <div
+                class="dt-ex-col"
+                [id]="'dt-details-' + getRowKey(row)"
+                [attr.aria-hidden]="!isMobileRowExpanded(row)"
+              >
+                <div class="dt-ex-in">
+                  <div class="dt-details-body">
+                    <dl class="dt-ex-grid">
+                      @for (col of mobileDetailColumns(); track col.key) {
+                        <div class="dt-i-item" [class.dt-i-full]="col.type !== 'number' && col.key !== 'binId' && col.key !== 'district' && col.key !== 'pointsCost' && col.key !== 'stock' && col.key !== 'redemptionsCount' && col.key !== 'points' && col.key !== 'rank'">
+                          <dt class="dt-i-lbl">{{ col.label }}</dt>
+                          <dd class="dt-i-val">
+                            @if (templateMap().get(col.key); as cTpl) {
+                              <ng-container
+                                [ngTemplateOutlet]="cTpl"
+                                [ngTemplateOutletContext]="{ $implicit: row, row: row, column: col.key, index: $index }"
+                              />
+                            } @else if (col.type === 'badge') {
+                              <app-badge [variant]="resolveBadgeVariant(col, row)" size="sm" [dot]="true">
+                                {{ getCellValue(row, col) }}
+                              </app-badge>
+                            } @else {
+                              <span class="cell-text" [class.is-number]="col.type === 'number'">
+                                {{ getCellValue(row, col) }}
+                              </span>
+                            }
+                          </dd>
+                        </div>
+                      }
+                    </dl>
+
+                    @if (actions().length > 0 || rowClickable()) {
+                      <div
+                        class="dt-row-actions"
+                        (click)="$event.stopPropagation()"
+                        (keydown)="$event.stopPropagation()"
+                      >
+                        @for (act of actions(); track act.id) {
+                          @if (isActionVisible(act, row)) {
+                            <app-button
+                              size="sm"
+                              [variant]="act.variant === 'danger' ? 'danger' : 'outline'"
+                              [leadingIcon]="act.icon"
+                              [disabled]="isActionDisabled(act, row)"
+                              [ariaLabel]="resolveActionAriaLabel(act, row)"
+                              (clicked)="handleAction(act.id, row)"
+                            >
+                              {{ act.label }}
+                            </app-button>
+                          }
+                        }
+                        @if (actions().length === 0 && rowClickable()) {
+                          <app-button
+                            size="sm"
+                            variant="outline"
+                            leadingIcon="external-link"
+                            (clicked)="handleRowClick(row)"
+                          >
+                            {{ rowActionLabel() }}
+                          </app-button>
+                        }
+                      </div>
+                    }
+                  </div>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </div>
+  }
 
   @if (showPagination() && totalCount() !== 0) {
     <div class="table-footer">
