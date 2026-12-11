@@ -12,15 +12,15 @@ using SmartBin.Context;
 namespace SmartBin.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261207131730_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20261211045123_init_db_EcoBin")]
+    partial class init_db_EcoBin
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -174,7 +174,10 @@ namespace SmartBin.Migrations
 
                     b.Property<string>("AccountStatus")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)")
+                        .HasDefaultValue("active");
 
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
@@ -191,7 +194,8 @@ namespace SmartBin.Migrations
 
                     b.Property<string>("DisplayName")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
 
                     b.Property<string>("District")
                         .HasMaxLength(150)
@@ -231,7 +235,8 @@ namespace SmartBin.Migrations
                         .HasColumnType("bit");
 
                     b.Property<string>("ProfilePhoto")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("nvarchar(max)");
@@ -358,18 +363,22 @@ namespace SmartBin.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("FailedAttempts")
-                        .HasColumnType("int");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<DateTime?>("InvalidatedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("OtpHash")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("Purpose")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
@@ -380,7 +389,7 @@ namespace SmartBin.Migrations
 
                     b.HasIndex("UserId", "Purpose", "CreatedAt");
 
-                    b.ToTable("AuthOtps");
+                    b.ToTable("AUTH_OTP", (string)null);
                 });
 
             modelBuilder.Entity("SmartBin.Models.BadgeDefinition", b =>
@@ -908,14 +917,16 @@ namespace SmartBin.Migrations
 
                     b.Property<string>("CreatedByIp")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<DateTime>("ExpiresAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("FamilyId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<int?>("ReplacedByTokenId")
                         .HasColumnType("int");
@@ -925,11 +936,13 @@ namespace SmartBin.Migrations
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(128)
+                        .HasColumnType("nvarchar(128)");
 
                     b.Property<string>("UserAgent")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(512)
+                        .HasColumnType("nvarchar(512)");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
@@ -945,7 +958,7 @@ namespace SmartBin.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens");
+                    b.ToTable("REFRESH_TOKEN", (string)null);
                 });
 
             modelBuilder.Entity("SmartBin.Models.Reward", b =>
@@ -963,17 +976,22 @@ namespace SmartBin.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
 
                     b.Property<string>("ImageUrl")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<int>("PointsCost")
                         .HasColumnType("int");
@@ -990,13 +1008,19 @@ namespace SmartBin.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("VoucherCodeType")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
 
                     b.HasKey("RewardId");
 
                     b.HasIndex("CategoryId");
 
-                    b.ToTable("Rewards");
+                    b.ToTable("REWARD", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_REWARD_PointsCost_Positive", "[PointsCost] > 0");
+
+                            t.HasCheckConstraint("CK_REWARD_StockQuantity_NonNegative", "[StockQuantity] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("SmartBin.Models.RewardCategory", b =>
@@ -1016,11 +1040,13 @@ namespace SmartBin.Migrations
                         .HasDefaultValue(true);
 
                     b.Property<string>("LogoUrl")
-                        .HasColumnType("nvarchar(max)");
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
@@ -1030,7 +1056,7 @@ namespace SmartBin.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("RewardCategories");
+                    b.ToTable("REWARD_CATEGORY", (string)null);
                 });
 
             modelBuilder.Entity("SmartBin.Models.ServiceRecord", b =>
@@ -1143,7 +1169,10 @@ namespace SmartBin.Migrations
 
                     b.HasIndex("Status");
 
-                    b.ToTable("SMART_BIN", (string)null);
+                    b.ToTable("SMART_BIN", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_SMART_BIN_FillLevel_Range", "[FillLevel] >= 0 AND [FillLevel] <= 100");
+                        });
                 });
 
             modelBuilder.Entity("SmartBin.Models.SupportTicket", b =>
@@ -1193,7 +1222,7 @@ namespace SmartBin.Migrations
 
                     b.HasIndex("UserId", "CreatedAt");
 
-                    b.ToTable("SupportTickets");
+                    b.ToTable("SUPPORT_TICKET", (string)null);
                 });
 
             modelBuilder.Entity("SmartBin.Models.SurveyResponse", b =>
@@ -1309,14 +1338,16 @@ namespace SmartBin.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
+                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("unused");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
                     b.Property<decimal>("ValueEgpAtRedemption")
-                        .HasColumnType("decimal(18,2)");
+                        .HasColumnType("decimal(18, 2)");
 
                     b.HasKey("VoucherId");
 
@@ -1359,7 +1390,12 @@ namespace SmartBin.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("WALLET", (string)null);
+                    b.ToTable("WALLET", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WALLET_AvailablePoints_NonNegative", "[AvailablePoints] >= 0");
+
+                            t.HasCheckConstraint("CK_WALLET_LifetimeEarnedPoints_NonNegative", "[LifetimeEarnedPoints] >= 0");
+                        });
                 });
 
             modelBuilder.Entity("SmartBin.Models.WasteType", b =>
@@ -1387,7 +1423,10 @@ namespace SmartBin.Migrations
                     b.HasIndex("Name")
                         .IsUnique();
 
-                    b.ToTable("WASTE_TYPE", (string)null);
+                    b.ToTable("WASTE_TYPE", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_WASTE_TYPE_BasePoints_NonNegative", "[BasePoints] >= 0");
+                        });
 
                     b.HasData(
                         new

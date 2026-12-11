@@ -17,7 +17,7 @@ namespace SmartBin.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -360,7 +360,6 @@ namespace SmartBin.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int>("FailedAttempts")
-                        .HasColumnType("int");
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int")
                         .HasDefaultValue(0);
@@ -370,11 +369,6 @@ namespace SmartBin.Migrations
 
                     b.Property<string>("OtpHash")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Purpose")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
@@ -392,7 +386,6 @@ namespace SmartBin.Migrations
 
                     b.HasIndex("UserId", "Purpose", "CreatedAt");
 
-                    b.ToTable("AuthOtps");
                     b.ToTable("AUTH_OTP", (string)null);
                 });
 
@@ -921,7 +914,6 @@ namespace SmartBin.Migrations
 
                     b.Property<string>("CreatedByIp")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
@@ -930,7 +922,6 @@ namespace SmartBin.Migrations
 
                     b.Property<string>("FamilyId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
                         .HasMaxLength(64)
                         .HasColumnType("nvarchar(64)");
 
@@ -942,11 +933,6 @@ namespace SmartBin.Migrations
 
                     b.Property<string>("TokenHash")
                         .IsRequired()
-                        .HasColumnType("nvarchar(450)");
-
-                    b.Property<string>("UserAgent")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
                         .HasMaxLength(128)
                         .HasColumnType("nvarchar(128)");
 
@@ -969,7 +955,6 @@ namespace SmartBin.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("RefreshTokens");
                     b.ToTable("REFRESH_TOKEN", (string)null);
                 });
 
@@ -988,17 +973,6 @@ namespace SmartBin.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Description")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("ImageUrl")
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("IsActive")
-                        .HasColumnType("bit");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
