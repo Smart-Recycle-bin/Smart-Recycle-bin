@@ -12,6 +12,8 @@ namespace SmartBin.DTOs
 
         public string CategoryName { get; set; } = null!;
 
+        public string? CategoryLogoUrl { get; set; }
+
         public string? VoucherCodeType { get; set; }
 
         public int PointsCost { get; set; }

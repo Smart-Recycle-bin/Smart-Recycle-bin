@@ -87,6 +87,7 @@ namespace SmartBin.Repositories
                 Description = r.Description,
                 CategoryId = r.CategoryId,
                 CategoryName = r.Category.Name,
+                CategoryLogoUrl = r.Category.LogoUrl,
                 VoucherCodeType = r.VoucherCodeType,
                 PointsCost = r.PointsCost,
                 Stock = r.StockQuantity,

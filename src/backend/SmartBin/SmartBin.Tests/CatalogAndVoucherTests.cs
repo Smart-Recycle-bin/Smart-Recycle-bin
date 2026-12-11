@@ -169,5 +169,129 @@ namespace SmartBin.Tests
                 x.GetProperty("title").GetString() == "DB Featured Reward" &&
                 x.GetProperty("targetItemId").GetString() == activeRewardId.ToString());
         }
+
+        [Fact]
+        public async Task AdminCatalog_ReturnsCategoryLogoUrl_WithoutModifyingRewardImageUrl()
+        {
+            int catWithLogoId = 0;
+            int catWithoutLogoId = 0;
+            int rewardWithImageId = 0;
+            int rewardNullImageId = 0;
+            int rewardNoCatLogoId = 0;
+            const string catLogo = "https://cdn.ecobin.local/categories/telecom.png";
+            const string rewardImg = "https://cdn.ecobin.local/rewards/vodafone.png";
+
+            await _factory.ExecuteDbAsync(async db =>
+            {
+                var catWithLogo = new RewardCategory
+                {
+                    Name = $"CatLogo_{Guid.NewGuid():N}",
+                    LogoUrl = catLogo,
+                    IsActive = true
+                };
+                var catWithoutLogo = new RewardCategory
+                {
+                    Name = $"CatNoLogo_{Guid.NewGuid():N}",
+                    LogoUrl = null,
+                    IsActive = true
+                };
+                db.RewardCategories.AddRange(catWithLogo, catWithoutLogo);
+                await db.SaveChangesAsync();
+
+                catWithLogoId = catWithLogo.CategoryId;
+                catWithoutLogoId = catWithoutLogo.CategoryId;
+
+                var rWithImage = new Reward
+                {
+                    Name = $"WithImage_{Guid.NewGuid():N}",
+                    CategoryId = catWithLogoId,
+                    PointsCost = 500,
+                    StockQuantity = 10,
+                    ImageUrl = rewardImg,
+                    IsActive = true
+                };
+                var rNullImage = new Reward
+                {
+                    Name = $"NullImage_{Guid.NewGuid():N}",
+                    CategoryId = catWithLogoId,
+                    PointsCost = 400,
+                    StockQuantity = 10,
+                    ImageUrl = null,
+                    IsActive = true
+                };
+                var rNoCatLogo = new Reward
+                {
+                    Name = $"NoCatLogo_{Guid.NewGuid():N}",
+                    CategoryId = catWithoutLogoId,
+                    PointsCost = 300,
+                    StockQuantity = 10,
+                    ImageUrl = "   ",
+                    IsActive = true
+                };
+                db.Rewards.AddRange(rWithImage, rNullImage, rNoCatLogo);
+                await db.SaveChangesAsync();
+
+                rewardWithImageId = rWithImage.RewardId;
+                rewardNullImageId = rNullImage.RewardId;
+                rewardNoCatLogoId = rNoCatLogo.RewardId;
+            });
+
+            using var adminClient = _factory.CreateAuthorizedClient(_factory.AdminId, RoleNames.Admin);
+
+            var listResp = await adminClient.GetAsync($"/api/v1/admin/catalog?categoryId={catWithLogoId}&page=1&pageSize=20");
+            Assert.Equal(HttpStatusCode.OK, listResp.StatusCode);
+
+            using var listDoc = JsonDocument.Parse(await listResp.Content.ReadAsStringAsync());
+            var listData = listDoc.RootElement.GetProperty("data").EnumerateArray().ToList();
+
+            var withImageDto = listData.Single(x => x.GetProperty("itemId").GetInt32() == rewardWithImageId);
+            Assert.Equal(rewardImg, withImageDto.GetProperty("imageUrl").GetString());
+            Assert.Equal(catLogo, withImageDto.GetProperty("categoryLogoUrl").GetString());
+
+            var nullImageDto = listData.Single(x => x.GetProperty("itemId").GetInt32() == rewardNullImageId);
+            Assert.Equal(JsonValueKind.Null, nullImageDto.GetProperty("imageUrl").ValueKind);
+            Assert.Equal(catLogo, nullImageDto.GetProperty("categoryLogoUrl").GetString());
+
+            var noLogoListResp = await adminClient.GetAsync($"/api/v1/admin/catalog?categoryId={catWithoutLogoId}&page=1&pageSize=20");
+            Assert.Equal(HttpStatusCode.OK, noLogoListResp.StatusCode);
+            using var noLogoDoc = JsonDocument.Parse(await noLogoListResp.Content.ReadAsStringAsync());
+            var noCatLogoDto = noLogoDoc.RootElement.GetProperty("data").EnumerateArray().Single(x => x.GetProperty("itemId").GetInt32() == rewardNoCatLogoId);
+            Assert.Equal(JsonValueKind.Null, noCatLogoDto.GetProperty("imageUrl").ValueKind);
+            Assert.Equal(JsonValueKind.Null, noCatLogoDto.GetProperty("categoryLogoUrl").ValueKind);
+
+            // Create reward without image -> returns categoryLogoUrl without persisting it as reward ImageUrl
+            var createResp = await adminClient.PostAsJsonAsync("/api/v1/admin/catalog", new
+            {
+                title = $"CreatedNoImg_{Guid.NewGuid():N}",
+                categoryId = catWithLogoId,
+                voucherCodeType = "code",
+                pointsCost = 250,
+                stock = 5
+            });
+            Assert.Equal(HttpStatusCode.Created, createResp.StatusCode);
+            using var createDoc = JsonDocument.Parse(await createResp.Content.ReadAsStringAsync());
+            var createdData = createDoc.RootElement.GetProperty("data");
+            var createdId = createdData.GetProperty("itemId").GetInt32();
+            Assert.Equal(JsonValueKind.Null, createdData.GetProperty("imageUrl").ValueKind);
+            Assert.Equal(catLogo, createdData.GetProperty("categoryLogoUrl").GetString());
+
+            // Verify PUT updates and still preserves categoryLogoUrl
+            var updateResp = await adminClient.PutAsJsonAsync($"/api/v1/admin/catalog/{createdId}", new
+            {
+                pointsCost = 300
+            });
+            Assert.Equal(HttpStatusCode.OK, updateResp.StatusCode);
+            using var updateDoc = JsonDocument.Parse(await updateResp.Content.ReadAsStringAsync());
+            var updatedData = updateDoc.RootElement.GetProperty("data");
+            Assert.Equal(JsonValueKind.Null, updatedData.GetProperty("imageUrl").ValueKind);
+            Assert.Equal(catLogo, updatedData.GetProperty("categoryLogoUrl").GetString());
+
+            // Confirm database Reward.ImageUrl remains null
+            await _factory.ExecuteDbAsync(async db =>
+            {
+                var dbReward = await db.Rewards.FirstAsync(r => r.RewardId == createdId);
+                Assert.Null(dbReward.ImageUrl);
+            });
+        }
     }
 }

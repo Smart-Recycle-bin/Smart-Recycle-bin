@@ -562,4 +562,186 @@ describe('Catalog', () => {
     expect(component.activeTab()).toBe('rewards');
     expect(compiled.querySelector('[data-testid="rewards-grid"]')).toBeTruthy();
   });
+
+  describe('Reward image fallback mechanism', () => {
+    it('displays own image when valid, category logo when missing/blank, and icon fallback when neither is available', () => {
+      const catWithLogo: RewardCategoryItem = {
+        categoryId: 1,
+        name: 'Groceries',
+        status: RewardCategoryStatus.Active,
+        logoUrl: 'https://cdn.ecobin.com/categories/groceries.png',
+      };
+      const catWithoutLogo: RewardCategoryItem = {
+        categoryId: 2,
+        name: 'Food delivery',
+        status: RewardCategoryStatus.Active,
+        logoUrl: null,
+      };
+      rewardCategoryServiceMock.getCategories.mockReturnValue(of([catWithLogo, catWithoutLogo]));
+
+      const rewards: AdminRewardItem[] = [
+        {
+          ...MOCK_REWARDS[0],
+          itemId: 101,
+          categoryId: 1,
+          imageUrl: 'https://cdn.ecobin.com/rewards/own.png',
+          categoryLogoUrl: 'https://cdn.ecobin.com/categories/groceries.png',
+        },
+        {
+          ...MOCK_REWARDS[0],
+          itemId: 102,
+          categoryId: 1,
+          imageUrl: null,
+          categoryLogoUrl: null, // tests fallback via categories() lookup
+        },
+        {
+          ...MOCK_REWARDS[0],
+          itemId: 103,
+          categoryId: 99, // archived category not in active categories list, uses DTO categoryLogoUrl
+          imageUrl: '   ',
+          categoryLogoUrl: 'https://cdn.ecobin.com/categories/archived-cat.png',
+        },
+        {
+          ...MOCK_REWARDS[1],
+          itemId: 104,
+          categoryId: 2,
+          imageUrl: '',
+          categoryLogoUrl: null,
+        },
+      ];
+      catalogServiceMock.getRewards.mockReturnValue(of(makePage(rewards)));
+
+      component.loadCategories();
+      component.loadRewards();
+      fixture.detectChanges();
+
+      const compiled = fixture.nativeElement as HTMLElement;
+
+      const img101 = compiled.querySelector('[data-testid="reward-card-101"] img.banner-image') as HTMLImageElement;
+      expect(img101).toBeTruthy();
+      expect(img101.getAttribute('src')).toBe('https://cdn.ecobin.com/rewards/own.png');
+
+      const img102 = compiled.querySelector('[data-testid="reward-card-102"] img.banner-image') as HTMLImageElement;
+      expect(img102).toBeTruthy();
+      expect(img102.getAttribute('src')).toBe('https://cdn.ecobin.com/categories/groceries.png');
+
+      const img103 = compiled.querySelector('[data-testid="reward-card-103"] img.banner-image') as HTMLImageElement;
+      expect(img103).toBeTruthy();
+      expect(img103.getAttribute('src')).toBe('https://cdn.ecobin.com/categories/archived-cat.png');
+
+      const card104 = compiled.querySelector('[data-testid="reward-card-104"]') as HTMLElement;
+      expect(card104.querySelector('img.banner-image')).toBeNull();
+      expect(card104.querySelector('.banner-gift-icon')).toBeTruthy();
+    });
+
+    it('falls back from failed reward image to category logo, then to default gift icon if category logo also fails', () => {
+      const catWithLogo: RewardCategoryItem = {
+        categoryId: 1,
+        name: 'Groceries',
+        status: RewardCategoryStatus.Active,
+        logoUrl: 'https://cdn.ecobin.com/categories/fallback.png',
+      };
+      rewardCategoryServiceMock.getCategories.mockReturnValue(of([catWithLogo]));
+
+      const rewards: AdminRewardItem[] = [
+        {
+          ...MOCK_REWARDS[0],
+          itemId: 201,
+          categoryId: 1,
+          imageUrl: 'https://cdn.ecobin.com/rewards/broken.png',
+          categoryLogoUrl: 'https://cdn.ecobin.com/categories/fallback.png',
+        },
+      ];
+      catalogServiceMock.getRewards.mockReturnValue(of(makePage(rewards)));
+
+      component.loadCategories();
+      component.loadRewards();
+      fixture.detectChanges();
+
+      const compiled = fixture.nativeElement as HTMLElement;
+      const card = compiled.querySelector('[data-testid="reward-card-201"]') as HTMLElement;
+      const img = card.querySelector('img.banner-image') as HTMLImageElement;
+      expect(img.getAttribute('src')).toBe('https://cdn.ecobin.com/rewards/broken.png');
+
+      // 1st error: reward image fails -> falls back to category logo
+      img.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+
+      const fallbackImg = card.querySelector('img.banner-image') as HTMLImageElement;
+      expect(fallbackImg).toBeTruthy();
+      expect(fallbackImg.getAttribute('src')).toBe('https://cdn.ecobin.com/categories/fallback.png');
+
+      // 2nd error: category logo also fails -> falls back to default gift icon
+      fallbackImg.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+
+      expect(card.querySelector('img.banner-image')).toBeNull();
+      expect(card.querySelector('.banner-gift-icon')).toBeTruthy();
+    });
+
+    it('does not loop when reward and category share the same failing URL', () => {
+      const sharedBrokenUrl = 'https://cdn.ecobin.com/shared-broken.png';
+      const rewards: AdminRewardItem[] = [
+        {
+          ...MOCK_REWARDS[0],
+          itemId: 301,
+          categoryId: 1,
+          imageUrl: sharedBrokenUrl,
+          categoryLogoUrl: sharedBrokenUrl,
+        },
+      ];
+      catalogServiceMock.getRewards.mockReturnValue(of(makePage(rewards)));
+      component.loadRewards();
+      fixture.detectChanges();
+
+      const card = fixture.nativeElement.querySelector('[data-testid="reward-card-301"]') as HTMLElement;
+      const img = card.querySelector('img.banner-image') as HTMLImageElement;
+      img.dispatchEvent(new Event('error'));
+      fixture.detectChanges();
+
+      expect(card.querySelector('img.banner-image')).toBeNull();
+      expect(card.querySelector('.banner-gift-icon')).toBeTruthy();
+    });
+
+    it('shows category fallback preview in edit drawer without writing category logoUrl into uploadedImageUrl or submit payload', () => {
+      const catWithLogo: RewardCategoryItem = {
+        categoryId: 1,
+        name: 'Groceries',
+        status: RewardCategoryStatus.Active,
+        logoUrl: 'https://cdn.ecobin.com/categories/groceries.png',
+      };
+      rewardCategoryServiceMock.getCategories.mockReturnValue(of([catWithLogo]));
+      component.loadCategories();
+
+      const itemWithoutImage: AdminRewardItem = {
+        ...MOCK_REWARDS[0],
+        itemId: 401,
+        categoryId: 1,
+        imageUrl: null,
+        categoryLogoUrl: 'https://cdn.ecobin.com/categories/groceries.png',
+      };
+
+      component.openEditDrawer(itemWithoutImage);
+      fixture.detectChanges();
+
+      expect(component.uploadedImageUrl()).toBeNull();
+      expect(component.drawerDisplayImageUrl()).toBe('https://cdn.ecobin.com/categories/groceries.png');
+      expect(component.isDrawerUsingCategoryFallback()).toBe(true);
+
+      const preview = fixture.nativeElement.querySelector('[data-testid="reward-drawer-image-preview"]') as HTMLElement;
+      expect(preview).toBeTruthy();
+      expect(preview.textContent).toContain('Category default image:');
+      expect(preview.querySelector('img.preview-thumbnail')?.getAttribute('src')).toBe(
+        'https://cdn.ecobin.com/categories/groceries.png'
+      );
+
+      component.submitDrawerForm();
+      expect(catalogServiceMock.updateReward).toHaveBeenCalledWith(
+        401,
+        expect.objectContaining({
+          imageUrl: undefined,
+        })
+      );
+    });
+  });
 });

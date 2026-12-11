@@ -97,18 +97,19 @@
           @for (item of rewards(); track item.itemId) {
             <div class="reward-card" [attr.data-testid]="'reward-card-' + item.itemId">
               <!-- Card Banner Header with Curated Gradient, Centered Gift Icon, and Status Badge -->
+              @let cardImageUrl = getRewardCardImageUrl(item);
               <div
                 class="card-banner"
-                [class.has-image]="!!item.imageUrl"
+                [class.has-image]="!!cardImageUrl"
                 [style.background]="getRewardGradient(item.itemId)"
               >
-                @if (item.imageUrl) {
+                @if (cardImageUrl) {
                   <img
-                    [src]="item.imageUrl"
+                    [src]="cardImageUrl"
                     [alt]="item.title"
                     class="banner-image"
                     loading="lazy"
-                    (error)="$any($event.target).style.display='none'"
+                    (error)="markImageFailed(cardImageUrl)"
                   />
                 }
                 <div class="banner-gift-icon" aria-hidden="true">
@@ -358,16 +359,21 @@
               </p>
             }
 
-            @if (uploadedImageUrl()) {
-              <div class="current-image-preview">
-                <span class="preview-label">Current image asset:</span>
+            @if (uploadedImageUrl() || drawerCategoryLogoUrl()) {
+              @let previewImageUrl = drawerDisplayImageUrl();
+              <div class="current-image-preview" data-testid="reward-drawer-image-preview">
+                <span class="preview-label">
+                  {{ isDrawerUsingCategoryFallback() ? 'Category default image:' : 'Current image asset:' }}
+                </span>
                 <div class="preview-thumbnail-container">
-                  <img
-                    [src]="uploadedImageUrl()!"
-                    alt="Uploaded preview"
-                    class="preview-thumbnail"
-                    (error)="$any($event.target).style.display='none'"
-                  />
+                  @if (previewImageUrl) {
+                    <img
+                      [src]="previewImageUrl"
+                      [alt]="isDrawerUsingCategoryFallback() ? 'Category fallback preview' : 'Uploaded preview'"
+                      class="preview-thumbnail"
+                      (error)="markImageFailed(previewImageUrl)"
+                    />
+                  }
                   <div class="preview-thumbnail-fallback">
                     <app-icon name="gift" size="md" />
                   </div>

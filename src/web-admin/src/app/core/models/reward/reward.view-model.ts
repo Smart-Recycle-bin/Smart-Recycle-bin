@@ -23,6 +23,7 @@ export interface AdminRewardItem {
   description?: string | null;
   categoryId: Id;
   categoryName: string;
+  categoryLogoUrl?: string | null;
   category?: RewardCategory | string;
   voucherCodeType: VoucherCodeType | string | null;
   pointsCost: number;

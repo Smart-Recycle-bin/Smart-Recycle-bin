@@ -157,3 +157,33 @@ export function getRewardCuratedGradient(rewardId: Id | string | null | undefine
   }
   return REWARD_CURATED_GRADIENTS[hash % REWARD_CURATED_GRADIENTS.length];
 }
+
+export interface RewardImageFallbackParams {
+  rewardImageUrl?: string | null;
+  categoryLogoUrl?: string | null;
+  failedUrls?: ReadonlySet<string>;
+}
+
+/**
+ * Resolves the image URL to display for a reward:
+ * 1) Reward's own image URL (non-empty and not previously failed)
+ * 2) Associated Category's logo URL (non-empty and not previously failed)
+ * 3) null when neither is available so built-in icon/gradient fallback displays.
+ */
+export function resolveRewardImageUrl({
+  rewardImageUrl,
+  categoryLogoUrl,
+  failedUrls,
+}: RewardImageFallbackParams): string | null {
+  const rewardUrl = rewardImageUrl?.trim() ?? '';
+  if (rewardUrl.length > 0 && !failedUrls?.has(rewardUrl)) {
+    return rewardUrl;
+  }
+
+  const categoryUrl = categoryLogoUrl?.trim() ?? '';
+  if (categoryUrl.length > 0 && !failedUrls?.has(categoryUrl)) {
+    return categoryUrl;
+  }
+
+  return null;
+}

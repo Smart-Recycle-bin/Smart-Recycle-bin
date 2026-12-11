@@ -55,6 +55,8 @@ namespace SmartBin.Services
 
             foreach (var item in items)
             {
+                item.ImageUrl = string.IsNullOrWhiteSpace(item.ImageUrl) ? null : item.ImageUrl.Trim();
+                item.CategoryLogoUrl = string.IsNullOrWhiteSpace(item.CategoryLogoUrl) ? null : item.CategoryLogoUrl.Trim();
                 item.ValidFrom = EnsureUtcNullable(item.ValidFrom);
                 item.ValidUntil = EnsureUtcNullable(item.ValidUntil);
             }
@@ -72,7 +74,7 @@ namespace SmartBin.Services
             }
 
             var redemptionsCount = await _rewardRepository.GetRedemptionsCountAsync(reward.RewardId);
-            return MapToDto(reward, reward.Category?.Name ?? string.Empty, redemptionsCount);
+            return MapToDto(reward, reward.Category?.Name ?? string.Empty, reward.Category?.LogoUrl, redemptionsCount);
         }
 
         public async Task<RewardResponseDto> CreateAsync(
@@ -144,7 +146,7 @@ namespace SmartBin.Services
                 throw;
             }
 
-            return MapToDto(reward, category.Name, redemptionsCount: 0);
+            return MapToDto(reward, category.Name, category.LogoUrl, redemptionsCount: 0);
         }
 
         public async Task<RewardResponseDto?> UpdateAsync(
@@ -161,6 +163,7 @@ namespace SmartBin.Services
             }
 
             string categoryName = reward.Category?.Name ?? string.Empty;
+            string? categoryLogoUrl = reward.Category?.LogoUrl;
             var changedFields = new List<string>();
 
             if (request.CategoryId.HasValue)
@@ -176,6 +179,7 @@ namespace SmartBin.Services
                 }
                 reward.CategoryId = request.CategoryId.Value;
                 categoryName = category.Name;
+                categoryLogoUrl = category.LogoUrl;
                 changedFields.Add("categoryId");
             }
 
@@ -275,10 +279,10 @@ namespace SmartBin.Services
             }
 
             var redemptionsCount = await _rewardRepository.GetRedemptionsCountAsync(reward.RewardId);
-            return MapToDto(reward, categoryName, redemptionsCount);
+            return MapToDto(reward, categoryName, categoryLogoUrl, redemptionsCount);
         }
 
-        private static RewardResponseDto MapToDto(Reward reward, string categoryName, int redemptionsCount)
+        private static RewardResponseDto MapToDto(Reward reward, string categoryName, string? categoryLogoUrl, int redemptionsCount)
         {
             return new RewardResponseDto
             {
@@ -287,6 +291,7 @@ namespace SmartBin.Services
                 Description = reward.Description,
                 CategoryId = reward.CategoryId,
                 CategoryName = categoryName,
+                CategoryLogoUrl = string.IsNullOrWhiteSpace(categoryLogoUrl) ? null : categoryLogoUrl.Trim(),
                 VoucherCodeType = reward.VoucherCodeType,
                 PointsCost = reward.PointsCost,
                 Stock = reward.StockQuantity,
@@ -296,7 +301,7 @@ namespace SmartBin.Services
                     : reward.StockQuantity > 0
                         ? "in_stock"
                         : "out_of_stock",
-                ImageUrl = reward.ImageUrl,
+                ImageUrl = string.IsNullOrWhiteSpace(reward.ImageUrl) ? null : reward.ImageUrl.Trim(),
                 ValidFrom = EnsureUtcNullable(reward.ValidFrom),
                 ValidUntil = EnsureUtcNullable(reward.ValidUntil)
             };

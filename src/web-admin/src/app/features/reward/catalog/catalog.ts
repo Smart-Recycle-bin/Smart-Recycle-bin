@@ -80,6 +80,7 @@ import {
   VIEW_MODE_OPTIONS,
   VOUCHER_CODE_TYPE_OPTIONS,
   getRewardCuratedGradient,
+  resolveRewardImageUrl,
 } from './catalog.config';
 
 @Component({
@@ -172,6 +173,51 @@ export class Catalog implements OnInit {
   readonly isUploadingImage = signal<boolean>(false);
   readonly uploadedImageUrl = signal<string | null>(null);
   readonly imageError = signal<string>('');
+  readonly drawerCategoryId = signal<Id | null>(null);
+  readonly failedImageUrls = signal<ReadonlySet<string>>(new Set());
+
+  readonly categoryLogoById = computed<ReadonlyMap<string, string>>(() => {
+    const map = new Map<string, string>();
+    for (const cat of this.categories()) {
+      const logo = cat.logoUrl?.trim();
+      if (logo) {
+        map.set(String(cat.categoryId), logo);
+      }
+    }
+    return map;
+  });
+
+  readonly drawerCategoryLogoUrl = computed<string | null>(() => {
+    const catId = this.drawerCategoryId();
+    if (catId === null || catId === undefined) {
+      return null;
+    }
+    const fromCategories = this.categoryLogoById().get(String(catId));
+    if (fromCategories) {
+      return fromCategories;
+    }
+    const editing = this.editingReward();
+    if (editing && String(editing.categoryId) === String(catId)) {
+      const editingCatLogo = editing.categoryLogoUrl?.trim();
+      return editingCatLogo ? editingCatLogo : null;
+    }
+    return null;
+  });
+
+  readonly drawerDisplayImageUrl = computed<string | null>(() =>
+    resolveRewardImageUrl({
+      rewardImageUrl: this.uploadedImageUrl(),
+      categoryLogoUrl: this.drawerCategoryLogoUrl(),
+      failedUrls: this.failedImageUrls(),
+    })
+  );
+
+  readonly isDrawerUsingCategoryFallback = computed<boolean>(() => {
+    const displayUrl = this.drawerDisplayImageUrl();
+    if (!displayUrl) return false;
+    const ownUrl = this.uploadedImageUrl()?.trim() ?? '';
+    return ownUrl.length === 0 || this.failedImageUrls().has(ownUrl);
+  });
 
   // Archive confirm dialog state
   readonly isConfirmArchiveOpen = signal<boolean>(false);
@@ -213,6 +259,13 @@ export class Catalog implements OnInit {
   }
 
   ngOnInit(): void {
+    this.rewardForm.controls['categoryId'].valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((val) => {
+        this.drawerCategoryId.set(
+          val === '' || val === undefined || val === null ? null : (val as Id)
+        );
+      });
     this.loadCategories();
   }
 
@@ -230,6 +283,7 @@ export class Catalog implements OnInit {
           const ctrl = this.rewardForm.controls['categoryId'];
           if (ctrl && ctrl.value == null && cats.length > 0 && this.isDrawerOpen() && !this.editingReward()) {
             ctrl.setValue(cats[0].categoryId);
+            this.drawerCategoryId.set(cats[0].categoryId);
           }
         },
         error: (err) => {
@@ -246,11 +300,13 @@ export class Catalog implements OnInit {
   }
 
   handleCategoriesChanged(): void {
+    this.failedImageUrls.set(new Set());
     this.loadCategories();
     this.pagedList.reload();
   }
 
   loadRewards(): void {
+    this.failedImageUrls.set(new Set());
     this.pagedList.reload();
   }
 
@@ -278,14 +334,17 @@ export class Catalog implements OnInit {
     this.editingReward.set(null);
     this.uploadedImageUrl.set(null);
     this.imageError.set('');
+    this.failedImageUrls.set(new Set());
     if (this.categories().length === 0) {
       this.loadCategories();
     }
+    const defaultCategoryId = this.categories()[0]?.categoryId ?? null;
+    this.drawerCategoryId.set(defaultCategoryId);
     const { validFrom, validUntil } = this.computeDefaultDates();
     this.rewardForm.reset({
       title: '',
       description: '',
-      categoryId: this.categories()[0]?.categoryId ?? null,
+      categoryId: defaultCategoryId,
       voucherCodeType: VoucherCodeType.Code,
       pointsCost: null,
       stock: null,
@@ -299,6 +358,8 @@ export class Catalog implements OnInit {
     this.editingReward.set(item);
     this.uploadedImageUrl.set(item.imageUrl ?? null);
     this.imageError.set('');
+    this.failedImageUrls.set(new Set());
+    this.drawerCategoryId.set(item.categoryId ?? null);
     if (this.categories().length === 0) {
       this.loadCategories();
     }
@@ -320,6 +381,7 @@ export class Catalog implements OnInit {
     this.isDrawerOpen.set(false);
     this.editingReward.set(null);
     this.uploadedImageUrl.set(null);
+    this.drawerCategoryId.set(null);
     this.imageError.set('');
     this.rewardForm.reset();
   }
@@ -543,6 +605,32 @@ export class Catalog implements OnInit {
       return item.code;
     }
     return `RWD-${String(item.itemId).padStart(3, '0')}`;
+  }
+
+  getCategoryLogoUrl(item: AdminRewardItem): string | null {
+    const dtoLogo = item.categoryLogoUrl?.trim();
+    if (dtoLogo) {
+      return dtoLogo;
+    }
+    return this.categoryLogoById().get(String(item.categoryId)) ?? null;
+  }
+
+  getRewardCardImageUrl(item: AdminRewardItem): string | null {
+    return resolveRewardImageUrl({
+      rewardImageUrl: item.imageUrl,
+      categoryLogoUrl: this.getCategoryLogoUrl(item),
+      failedUrls: this.failedImageUrls(),
+    });
+  }
+
+  markImageFailed(url: string | null | undefined): void {
+    const normalized = url?.trim();
+    if (!normalized) return;
+    const current = this.failedImageUrls();
+    if (current.has(normalized)) return;
+    const next = new Set(current);
+    next.add(normalized);
+    this.failedImageUrls.set(next);
   }
 
   getCategoryDisplay(item: AdminRewardItem): string {
