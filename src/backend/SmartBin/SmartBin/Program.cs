@@ -16,7 +16,14 @@ namespace SmartBin
             DotEnvLoader.LoadIfPresent(args);
 
             var builder = WebApplication.CreateBuilder(args);
-            FirebaseInitializer.Initialize(builder.Configuration);
+            builder.Configuration.AddEnvironmentMappings();
+            DotEnvLoader.ValidateStartupConfiguration(builder.Configuration, builder.Environment);
+
+            if (!builder.Environment.IsEnvironment("Testing") ||
+                !string.IsNullOrWhiteSpace(builder.Configuration["Firebase:ServiceAccountPath"]))
+            {
+                FirebaseInitializer.Initialize(builder.Configuration);
+            }
 
             // Allow multipart uploads up to 5 MB (4 MB photo + overhead)
             builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o =>

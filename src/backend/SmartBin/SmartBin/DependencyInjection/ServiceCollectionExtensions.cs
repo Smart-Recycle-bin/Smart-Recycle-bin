@@ -209,7 +209,7 @@ namespace SmartBin.DependencyInjection
             if (string.IsNullOrWhiteSpace(connectionString))
             {
                 throw new InvalidOperationException(
-                    "Database connection string 'ConnectionStrings:DefaultConnection' is not configured. Configure it via .NET User Secrets locally or environment variables in deployed environments.");
+                    "Database connection string 'ConnectionStrings:DefaultConnection' is not configured. Configure it via .env (DATABASE_CONNECTION_STRING), environment variables, or .NET User Secrets.");
             }
 
             services.AddDbContext<AppDbContext>(options =>
@@ -316,7 +316,7 @@ namespace SmartBin.DependencyInjection
             if (string.IsNullOrWhiteSpace(secretKey) || Encoding.UTF8.GetByteCount(secretKey) < 32)
             {
                 throw new InvalidOperationException(
-                    "Configuration key 'Jwt:Key' is missing or shorter than 32 bytes. Configure it via .NET User Secrets locally or environment variables in deployed environments.");
+                    "Configuration key 'Jwt:Key' is missing or shorter than 32 bytes. Configure it via .env (JWT_SECRET), environment variables, or .NET User Secrets.");
             }
 
             if (string.IsNullOrWhiteSpace(issuer) || string.IsNullOrWhiteSpace(audience))

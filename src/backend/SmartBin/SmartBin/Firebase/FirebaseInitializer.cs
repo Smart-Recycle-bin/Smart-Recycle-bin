@@ -25,15 +25,14 @@ namespace SmartBin.Firebase
                 if (string.IsNullOrWhiteSpace(serviceAccountPath))
                 {
                     throw new InvalidOperationException(
-                        "Firebase Service Account path is not configured."
+                        "Firebase Service Account path ('Firebase:ServiceAccountPath' / FIREBASE_SERVICE_ACCOUNT_PATH) is not configured."
                     );
                 }
 
                 if (!File.Exists(serviceAccountPath))
                 {
                     throw new FileNotFoundException(
-                        "Firebase Service Account file was not found.",
-                        serviceAccountPath
+                        "Firebase Service Account file configured in 'Firebase:ServiceAccountPath' was not found."
                     );
                 }
 
